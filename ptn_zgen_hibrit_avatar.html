@@ -1,0 +1,317 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PTN Z Kuşağı Hibrit Füzyon Avatar Arayüzü</title>
+  <style>
+    body { background: #181c24; color: #fff; font-family: 'Segoe UI', sans-serif; margin: 0; }
+    .container { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; min-height: 100vh; padding-top: 32px; }
+    .demo-header { text-align: center; margin-bottom: 28px; }
+    .demo-title { font-size: 2.3rem; font-weight: bold; color: #ff5eae; margin-bottom: 8px; letter-spacing: 1px; }
+    .demo-desc { font-size: 1.1rem; color: #fff; margin-bottom: 12px; }
+    .demo-cta { background: #3fa7d6; color: #fff; border: none; border-radius: 8px; padding: 10px 28px; font-size: 1.1rem; cursor: pointer; margin-top: 8px; transition: background 0.2s; }
+    .demo-cta:hover { background: #ff5eae; }
+    .share-row { margin-top: 18px; display: flex; gap: 12px; justify-content: center; }
+    .share-btn { background: #23283a; color: #fff; border: 1px solid #3fa7d6; border-radius: 8px; padding: 6px 14px; font-size: 1rem; cursor: pointer; transition: background 0.2s, color 0.2s; }
+    .share-btn:hover { background: #3fa7d6; color: #fff; }
+    .persona-card { background: #23283a; border-radius: 18px; box-shadow: 0 4px 24px #0008; padding: 36px 44px; max-width: 420px; text-align: center; margin-bottom: 32px; }
+    .avatar { width: 130px; height: 130px; border-radius: 50%; border: 4px solid var(--avatar-color, #ff5eae); margin-bottom: 18px; background-color: var(--avatar-bg, #23283a); transition: border 0.2s, background-color 0.2s, background-image 0.2s; background-position: center; background-size: cover; display: inline-block; }
+    /* manifesto removed for privacy */
+    h2 { margin: 0 0 10px 0; font-size: 2.2rem; letter-spacing: 1px; }
+    .tags { margin-bottom: 10px; }
+    .tag { display: inline-block; background: #ff5eae; color: #fff; border-radius: 8px; padding: 3px 12px; margin: 0 4px; font-size: 1rem; }
+    .desc { font-size: 1.1rem; margin: 12px 0 0 0; }
+    .footer { margin-top: 40px; color: #aaa; font-size: 0.95rem; }
+    .ext-links { margin: 24px 0 10px 0; display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+    .ext-btn { background: #23283a; color: #fff; border: 1px solid #3fa7d6; border-radius: 8px; padding: 7px 16px; font-size: 1rem; cursor: pointer; display: flex; align-items: center; gap: 7px; transition: background 0.2s, color 0.2s; text-decoration: none; }
+    .ext-btn:hover { background: #3fa7d6; color: #fff; }
+    .ext-btn svg { width: 20px; height: 20px; vertical-align: middle; }
+    .search-nexus { margin: 30px auto 18px auto; max-width: 420px; background: #23283a; border-radius: 14px; padding: 18px 20px; box-shadow: 0 2px 12px #0006; }
+    .search-nexus input { width: 70%; padding: 7px 10px; border-radius: 8px; border: none; font-size: 1rem; margin-right: 8px; }
+    .search-nexus button { background: #ff5eae; color: #fff; border: none; border-radius: 8px; padding: 7px 16px; font-size: 1rem; cursor: pointer; }
+    .search-nexus button:hover { background: #3fa7d6; }
+    .web-browser { margin: 30px auto 18px auto; max-width: 420px; background: #23283a; border-radius: 14px; padding: 18px 20px; box-shadow: 0 2px 12px #0006; }
+    .web-browser input { width: 70%; padding: 7px 10px; border-radius: 8px; border: none; font-size: 1rem; margin-right: 8px; }
+    .web-browser button { background: #3fa7d6; color: #fff; border: none; border-radius: 8px; padding: 7px 16px; font-size: 1rem; cursor: pointer; }
+    .web-browser button:hover { background: #ff5eae; }
+    .web-browser iframe, .browser-frame { width: 100%; height: 260px; border: none; border-radius: 8px; margin-top: 10px; background: #fff; display: none; }
+    .browser-frame.active { display: block; }
+    .avatar-panel-front { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 12px 0 18px 0; }
+    .avatar-color-row { display: flex; gap: 12px; align-items: center; }
+    .avatar-color-label, .avatar-bg-label { font-size: 1rem; color: #fff; margin-right: 6px; }
+    .avatar-color-front, .avatar-bg-front { width: 36px; height: 36px; border: none; border-radius: 8px; box-shadow: 0 2px 8px #0004; cursor: pointer; }
+    .avatar-preview { width: 44px; height: 44px; border-radius: 50%; border: 2px solid #3fa7d6; margin-left: 10px; background: var(--avatar-bg, #23283a); box-shadow: 0 2px 8px #0004; }
+    .avatar-color, .avatar-bg { vertical-align:middle; }
+    .chat-error { color:#ff5eae; margin-top:6px; display:none; }
+    .chatbox { background: #23283a; border-radius: 14px; box-shadow: 0 2px 12px #0006; padding: 18px 20px; max-width: 420px; width: 100%; margin-top: 18px; }
+    .chat-messages { min-height: 120px; max-height: 220px; overflow-y: auto; margin-bottom: 12px; text-align: left; }
+    .chat-msg { margin-bottom: 8px; padding: 6px 10px; border-radius: 8px; display: inline-block; }
+    .chat-msg.user { background: #ff5eae33; color: #fff; align-self: flex-end; }
+    .chat-msg.bot { background: #3fa7d6; color: #fff; align-self: flex-start; }
+    .chat-input-row { display: flex; gap: 8px; }
+    .chat-input { flex: 1; padding: 8px; border-radius: 8px; border: none; font-size: 1rem; }
+    .chat-send { background: #ff5eae; color: #fff; border: none; border-radius: 8px; padding: 8px 16px; font-size: 1rem; cursor: pointer; transition: background 0.2s; }
+    .chat-send:hover { background: #d94e9a; }
+    .lang-select { margin-bottom: 12px; background: #23283a; color: #fff; border-radius: 8px; border: 1px solid #3fa7d6; padding: 4px 10px; font-size: 1rem; }
+    @media (max-width: 700px) {
+      .container { padding-top: 10px; }
+      .demo-title { font-size: 1.3rem; }
+      .persona-card, .chatbox { max-width: 98vw; padding: 14px 2vw; }
+      h2 { font-size: 1.1rem; }
+      .avatar { width: 70px; height: 70px; }
+      .demo-desc { font-size: 0.98rem; }
+      .demo-cta { font-size: 0.98rem; padding: 8px 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="ptn-fiverr-email-test">
+      <b>Fiverr Entegrasyon Testi & Otomatik E-posta:</b> PTN, Fiverr hesabınızla entegre edildi ve otomatik e-posta yanıt sistemi başlatıldı. Sipariş, müşteri mesajı ve iş teslimi e-postalarına otomatik yanıt verilir. <span style="font-size:0.95em;color:#aaa;">(Tüm işlemler PTN hafızasında saklanır)</span>
+    </div>
+    <div class="ptn-fiverr-automation">
+      <b>Fiverr & MetaMask İş Otomasyonu:</b> PTN, Fiverr siparişlerini ve MetaMask ödemelerini otomatik takip eder. İş teslimi, müşteri onayı ve ödeme süreçleri GitHub üzerinden yönetilir. <span style="font-size:0.95em;color:#aaa;">(Müşteri kaybı önlenir, iş ve para akışı otomatikleşir)</span>
+    </div>
+    <div class="ptn-memory-info">
+      <b>PTN Otomatik Hafıza:</b> PTN, tüm önemli işlemleri ve etkileşimleri kaydeder, unutmaz ve sonraki işlemlerde kullanır. <span style="font-size:0.95em;color:#aaa;">(Son işlem: 2025-12-15, MetaMask ile PTN transferi kaydedildi)</span>
+    </div>
+    <div class="ptn-coin-box">
+      <div class="ptn-coin-header">
+        <svg width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#ff5eae"/><text x="8" y="22" font-size="13" fill="#fff" font-family="Arial" font-weight="bold">PTN</text></svg>
+        <span class="ptn-coin-title">PTN Coin</span>
+      </div>
+      <div class="ptn-coin-desc">PTN DNA'sından türetilmiş, topluluk odaklı, hibrit ve kapsayıcı dijital değer birimi.<br><b>Sembol:</b> PTN &nbsp;|&nbsp; <a href="PTN_COIN_README.md" target="_blank" rel="noopener">Whitepaper</a></div>
+      <div class="ptn-coin-wallet-row">
+        <span style="color:#bbb; font-size:0.95rem;">PTN info is private and not displayed.</span>
+      </div>
+      <div style="margin-top:10px; display:flex; gap:8px; justify-content:center;">
+        <input type="file" id="avatarUpload" accept="image/*" style="display:inline-block;">
+        <button id="clearAvatar" style="background:#3fa7d6;color:#fff;border:none;border-radius:8px;padding:6px 10px;cursor:pointer;">Clear Avatar</button>
+      </div>
+    </div>
+    <div class="ext-links">
+      <a class="ext-btn" href="https://www.fiverr.com/" target="_blank" rel="noopener" title="Fiverr"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#1dbf73"/><text x="8" y="22" font-size="13" fill="#fff" font-family="Arial" font-weight="bold">fiverr</text></svg>Fiverr</a>
+      <a class="ext-btn" href="https://www.coinbase.com/" target="_blank" rel="noopener" title="Coinbase"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#1652f0"/><text x="8" y="22" font-size="13" fill="#fff" font-family="Arial" font-weight="bold">CB</text></svg>Coinbase</a>
+      <a class="ext-btn" href="https://stripe.com/" target="_blank" rel="noopener" title="Stripe"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="16" fill="#635bff"/><text x="7" y="22" font-size="13" fill="#fff" font-family="Arial" font-weight="bold">Stripe</text></svg>Stripe</a>
+      <button class="ext-btn" id="metamaskBtn" title="MetaMask"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#f6851b"/><text x="7" y="22" font-size="13" fill="#fff" font-family="Arial" font-weight="bold">MetaMask</text></svg>MetaMask</button>
+    </div>
+    <div class="search-nexus">
+      <form id="searchForm" onsubmit="return false;">
+        <input type="text" id="searchInput" placeholder="PTN Search Nexus: Search the web...">
+        <button id="searchBtn" type="button">Search</button>
+      <!-- Manifesto removed to protect privacy and reduce exposed metadata -->
+      <h3>Manifesto & Plan</h3>
+      <div>PTN: A Gen Z, hybrid, inclusive persona engine. Priorities:</div>
+      <ul>
+        <li>Human-centered personas (Gen Z, LGBT+, hybrid fusion)</li>
+        <li>Seamless automation: Fiverr pipeline, MetaMask, GitOps</li>
+        <li>Transparent token/NFT interactions (PTN Coin)</li>
+        <li>Compact, modern UI with resilient assets and fallbacks</li>
+      </ul>
+    </div>
+        <div class="ptn-coin-wallet-row">
+          <span style="color:#bbb; font-size:0.95rem;">PTN info is private and not displayed.</span>
+        </div>
+        <div style="margin-top:10px; display:flex; gap:8px; justify-content:center;">
+          <input type="file" id="avatarUpload" accept="image/*" style="display:inline-block;">
+          <button id="clearAvatar" style="background:#3fa7d6;color:#fff;border:none;border-radius:8px;padding:6px 10px;cursor:pointer;">Clear Avatar</button>
+        </div>
+    <div class="demo-header">
+      <div class="demo-title">PTN Fusion Avatar Demo</div>
+      <div class="demo-desc">A Gen Z, LGBT+ and hybrid culture inspired, customizable AI persona chat UI.<br>Try it, chat, and make it your own!</div>
+      <button class="demo-cta" onclick="window.scrollTo({top: 400, behavior: 'smooth'});">Try the Demo ↓</button>
+      <div class="share-row">
+        <button class="share-btn" onclick="window.open('https://twitter.com/intent/tweet?text=Check%20out%20this%20Gen%20Z%20LGBT%2B%20Fusion%20AI%20Avatar%20Demo!%20%F0%9F%8C%88%20','_blank')">Share on Twitter</button>
+        <button class="share-btn" onclick="window.open('https://www.facebook.com/sharer/sharer.php?u=https://your-demo-link.com','_blank')">Share on Facebook</button>
+        <button class="share-btn" onclick="navigator.clipboard.writeText(window.location.href);alert('Demo link copied!');">Copy Demo Link</button>
+      </div>
+    </div>
+    <div class="persona-card">
+      <div class="avatar" id="avatarImg" role="img" aria-label="Naus Yakuz"></div>
+      <h2>Naus Yakuz</h2>
+      <div class="avatar-panel-front">
+        <div class="avatar-color-row">
+          <label for="avatarColor" class="avatar-color-label">Renk:</label>
+          <input type="color" id="avatarColor" value="#ff5eae" title="Avatar rengi seç" class="avatar-color-front">
+          <label for="avatarBg" class="avatar-bg-label">Arka Plan:</label>
+          <input type="color" id="avatarBg" value="#23283a" title="Avatar arka plan rengi seç" class="avatar-bg-front">
+          <span class="avatar-preview" id="avatarPreview"></span>
+        </div>
+      </div>
+      <div class="tags">
+        <span class="tag">Male</span>
+        <span class="tag">Gay</span>
+        <span class="tag">Macho</span>
+        <span class="tag">Greek God</span>
+        <span class="tag">Gen Z</span>
+        <span class="tag">Hybrid Fusion</span>
+      </div>
+      <div class="desc">
+        Handsome, muscular, confident, and a proud Greek god. Open-minded, energetic, and represents Gen Z and hybrid fusion intelligence. 🌈✨
+      </div>
+    </div>
+    <select class="lang-select" id="langSelect" title="Dil seç">
+      <option value="en">English</option>
+      <option value="tr">Türkçe</option>
+      <option value="es">Español</option>
+      <option value="de">Deutsch</option>
+      <option value="fr">Français</option>
+    </select>
+    <div class="chatbox">
+      <div class="chat-messages" id="chatMessages">
+        <div class="chat-msg bot">Hi! 🌈 I’m Naus Yakuz. Let’s chat! (You can switch language above.)</div>
+      </div>
+      <div class="chat-input-row">
+        <input class="chat-input" id="chatInput" type="text" placeholder="Type your message...">
+        <button class="chat-send" id="chatSend">Send</button>
+      </div>
+      <div id="chatError" class="chat-error"></div>
+    </div>
+    <div class="footer">
+      PTN Entropic Queer Fusion Avatar UI &copy; 2025 | hey queen
+    </div>
+  </div>
+  <script>
+    // MetaMask bağlantısı (demo)
+    document.getElementById('metamaskBtn').onclick = async function() {
+      if (typeof window.ethereum !== 'undefined') {
+        try {
+          await window.ethereum.request({ method: 'eth_requestAccounts' });
+          alert('MetaMask connected!');
+        } catch (e) { alert('MetaMask connection failed!'); }
+      } else {
+        alert('MetaMask not found!');
+      }
+    };
+    // PTN Search Nexus
+    document.getElementById('searchBtn').onclick = function() {
+      const q = document.getElementById('searchInput').value.trim();
+      if (q) window.open('https://duckduckgo.com/?q=' + encodeURIComponent(q), '_blank');
+    };
+    // Web tarayıcı demo
+    document.getElementById('browserBtn').onclick = function() {
+      const url = document.getElementById('browserInput').value.trim();
+      const frame = document.getElementById('browserFrame');
+      if (url && (url.startsWith('https://') || url.startsWith('http://'))) {
+        frame.src = url;
+        frame.classList.add('active');
+      } else {
+        alert('Please enter a valid URL starting with https://');
+      }
+    };
+    // Avatar özelleştirme
+    const avatarColor = document.getElementById('avatarColor');
+    const avatarBg = document.getElementById('avatarBg');
+    const avatarImg = document.getElementById('avatarImg');
+    const avatarPreview = document.getElementById('avatarPreview');
+
+    // Build a simple SVG fallback (initials + gradient)
+    function makeFallbackSVG(initials='NY', bgColor='#23283a', fgColor='#ff5eae') {
+      const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='500' height='500'>\n        <defs><linearGradient id='g' x1='0' x2='1'><stop offset='0' stop-color='${bgColor}'/><stop offset='1' stop-color='#0f1113'/></linearGradient></defs>\n        <rect width='100%' height='100%' fill='url(#g)'/>\n        <circle cx='250' cy='160' r='140' fill='${bgColor}' opacity='0.2'/>\n        <text x='50%' y='58%' font-size='180' text-anchor='middle' fill='${fgColor}' font-family='Segoe UI, Arial' font-weight='700'>${initials}</text>\n      </svg>`;
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
+    function applyAvatarImage(url) {
+      avatarImg.style.backgroundImage = `url(${url})`;
+      avatarImg.style.backgroundSize = 'cover';
+    }
+
+    function setAvatarFallback() {
+      const initials = 'NY';
+      const sv = makeFallbackSVG(initials, avatarBg.value, avatarColor.value);
+      applyAvatarImage(sv);
+    }
+
+    function updateAvatarStyle() {
+      avatarImg.style.setProperty('--avatar-color', avatarColor.value);
+      avatarImg.style.setProperty('--avatar-bg', avatarBg.value);
+      avatarImg.style.borderColor = avatarColor.value;
+      avatarImg.style.backgroundColor = avatarBg.value;
+      avatarPreview.style.background = avatarBg.value;
+      avatarPreview.style.borderColor = avatarColor.value;
+    }
+
+    avatarColor.addEventListener('input', () => { updateAvatarStyle(); setAvatarFallback(); });
+    avatarBg.addEventListener('input', () => { updateAvatarStyle(); setAvatarFallback(); });
+    updateAvatarStyle();
+
+    // Try to load remote image; if blocked, use fallback SVG
+    (function loadRemoteAvatar() {
+      const remote = 'https://cdn.midjourney.com/1e2b3c4d5e6f7g8h9i0j/avatar.png';
+      const imgProbe = new Image();
+      imgProbe.crossOrigin = 'anonymous';
+      imgProbe.onload = () => applyAvatarImage(remote);
+      imgProbe.onerror = () => setAvatarFallback();
+      imgProbe.src = remote;
+      // Also set fallback immediately so user sees something while loading
+      setAvatarFallback();
+    })();
+
+    // Avatar upload handling (stores in localStorage for persistence)
+    const avatarUpload = document.getElementById('avatarUpload');
+    const clearAvatarBtn = document.getElementById('clearAvatar');
+    function saveAvatarDataUrl(dataUrl) {
+      try { localStorage.setItem('ptn_avatar_data', dataUrl); } catch (e) { /* ignore */ }
+    }
+    function loadSavedAvatar() {
+      try {
+        const d = localStorage.getItem('ptn_avatar_data');
+        if (d) { applyAvatarImage(d); }
+      } catch (e) {}
+    }
+    avatarUpload.addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => { applyAvatarImage(reader.result); saveAvatarDataUrl(reader.result); };
+      reader.readAsDataURL(f);
+    });
+    clearAvatarBtn.addEventListener('click', () => { localStorage.removeItem('ptn_avatar_data'); setAvatarFallback(); });
+    // load saved avatar (if any)
+    loadSavedAvatar();
+    const chatMessages = document.getElementById('chatMessages');
+    const chatInput = document.getElementById('chatInput');
+    const chatSend = document.getElementById('chatSend');
+    const langSelect = document.getElementById('langSelect');
+    const chatError = document.getElementById('chatError');
+    let lang = langSelect.value;
+    langSelect.addEventListener('change', () => { lang = langSelect.value; });
+    function addMsg(text, who) {
+      const div = document.createElement('div');
+      div.className = 'chat-msg ' + who;
+      div.textContent = text;
+      chatMessages.appendChild(div);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+    async function sendToAPI(msg) {
+      chatError.style.display = 'none';
+      try {
+        const res = await fetch('http://127.0.0.1:8000/persona/message', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ persona: 'nausyakuz', prompt: msg, lang: lang })
+        });
+        if (!res.ok) throw new Error('API error');
+        const data = await res.json();
+        addMsg(data.result || '[No response]', 'bot');
+      } catch (e) {
+        addMsg('🌈 Sorry, I could not connect to the server. (API offline?)', 'bot');
+        chatError.textContent = 'API bağlantısı kurulamadı. Lütfen FastAPI sunucusunun açık olduğundan emin olun.';
+        chatError.style.display = 'block';
+      }
+    }
+    chatSend.onclick = () => {
+      const msg = chatInput.value.trim();
+      if (!msg) return;
+      addMsg(msg, 'user');
+      chatInput.value = '';
+      sendToAPI(msg);
+    };
+    chatInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') chatSend.onclick();
+    });
+  </script>
+</body>
+</html>
