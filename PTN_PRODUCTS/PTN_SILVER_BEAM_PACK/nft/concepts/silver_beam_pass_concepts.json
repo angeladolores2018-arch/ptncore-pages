@@ -1,0 +1,26 @@
+{
+  "canonical_name": "PTN Silver Beam Pack",
+  "slug": "PTN_SILVER_BEAM_PACK",
+  "concepts": [
+    {
+      "id": "silver_beam_pass_v1",
+      "type": "nft_membership_pass",
+      "visual_motif": "thin silver ring of light around a small planet",
+      "utility": [
+        "proof_of_membership",
+        "access_to_private_space",
+        "symbol_of_safe_creativity"
+      ]
+    },
+    {
+      "id": "silver_beam_seed_v1",
+      "type": "nft_art",
+      "visual_motif": "a seed crystal emitting a narrow silver beam",
+      "utility": [
+        "collectible_art",
+        "optional_future_upgrade_rights"
+      ]
+    }
+  ],
+  "note": "Concept-only JSON. Does not deploy NFTs or tokens. All blockchain usage must remain legal and non-exploitative."
+}
