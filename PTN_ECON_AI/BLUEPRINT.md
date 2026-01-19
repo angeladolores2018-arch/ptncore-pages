@@ -22,6 +22,11 @@ PTN Economic AI is a local-first pipeline that produces sellable, legal, ethical
 ## Data Flow (Happy Path)
 0) **Revenue Sprint Orchestrator** runs the daily loop:
    - `bash Φ_PTN_MERCURY_REVENUE_SPRINT_V1.sh apply`
+0b) **(Optional) GenAI Hibrit Autonomy Layer** closes the loop (lead→outreach→reply→paid→delivery):
+   - Smart delegation (scoring + auto-send + approval): `bash Φ_PTN_SMART_DELEGATION_V1.sh apply`
+   - Webhooks server (inbound email + Stripe): `bash Φ_PTN_AUTONOMY_WEBHOOKS_V1.sh`
+   - Orchestrator (one cycle): `bash Φ_PTN_AUTONOMY_FACTORY_V1.sh apply`
+   - Defaults to **DRY RUN** until you explicitly enable `mode=send` in config.
 1) **Offer Factory** generates a pack and writes:
    - `PTN_PRODUCTS/MERCURY_REVENUE_PACKS/<STAMP>/...`
    - `.ptn_runtime/PTN_REPORTS/ECON_AI/<STAMP>/{SUMMARY.txt,REPORT.json}`

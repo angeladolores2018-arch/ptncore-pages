@@ -11,6 +11,11 @@ This governance document defines what PTN Economic AI is allowed to do, and what
   - Reproducible methods (explicit steps)
   - Disclaimers (no advice)
 - Compute daily KPIs and propose non-destructive workflow improvements.
+- **Opt-in autonomy (email only)**: Smart Delegation / Autonomy Factory may send email only when:
+  - `mode=send` is explicitly enabled in config
+  - daily caps + suppression list are enabled
+  - messages include an unsubscribe path and respect opt-out
+  - no ToS-violating scraping is used for lead acquisition
 
 ## Prohibited Actions (Hard Stop)
 - Handling private keys, seed phrases, or signing transactions.
@@ -19,10 +24,10 @@ This governance document defines what PTN Economic AI is allowed to do, and what
 - Scraping gated/paid content or violating site terms.
 - Exfiltrating secrets or private data.
 
-## No Auto-Send Policy
-- The system must never auto-send emails/DMs or mass-message users.
-- It may generate templates, a queue, and manual checklists only.
-- Any outreach is executed manually by a human using platform-native tools and rules.
+## Default No Auto-Send Policy
+- Default mode is **manual-safe**: the system generates templates/queues and logs only.
+- Auto-send is **disabled by default** and requires explicit opt-in via config (`mode=send`).
+- Auto-send is limited to **email** with caps + suppression list + unsubscribe line; DMs are out of scope.
 
 ## No Secrets Policy
 - Never request, store, or print secrets (tokens, passwords, private keys, seed phrases).
