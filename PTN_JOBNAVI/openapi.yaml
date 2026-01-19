@@ -1,0 +1,27 @@
+openapi: 3.1.0
+info:
+  title: PTN JobNavi — Hermes Recruit Oracle API
+  version: 1.0.0
+  description: Local-to-global job discovery, explanation, planning, and consent-based application automation.
+servers:
+  - url: https://ptnjobnavi.your-domain.example
+paths:
+  /health:
+    get:
+      operationId: health
+      summary: Health check
+      responses:
+        "200":
+          description: OK
+  /v1/jobs/search:
+    post:
+      operationId: jobsSearch
+      summary: Search jobs (hybrid language support)
+  /v1/jobs/explain:
+    post:
+      operationId: jobsExplain
+      summary: Explain fit + risks for a job posting
+  /v1/applications/draft:
+    post:
+      operationId: applicationsDraft
+      summary: Draft application materials (consent-based)
