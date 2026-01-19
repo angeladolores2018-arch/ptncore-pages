@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PTN Economic AI Lead Record (JSONL line schema)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "timestamp_utc",
+    "lead_id",
+    "action",
+    "status",
+    "stage",
+    "name",
+    "channel",
+    "contact",
+    "offer_sku",
+    "value_estimate_usd",
+    "pii",
+    "consent",
+    "tags",
+    "notes"
+  ],
+  "properties": {
+    "timestamp_utc": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "lead_id": { "type": "string", "minLength": 1 },
+    "action": { "type": "string", "enum": ["add_lead", "mark_sent", "mark_reply", "mark_booked", "mark_paid", "mark_won", "mark_lost"] },
+    "status": { "type": "string", "enum": ["new", "sent", "replied", "booked", "paid", "won", "lost"] },
+    "stage": { "type": "string", "enum": ["captured", "outreach_sent", "reply_received", "call_booked", "paid", "won", "lost"] },
+    "name": { "type": "string" },
+    "channel": { "type": "string" },
+    "contact": { "type": "string" },
+    "offer_sku": { "type": "string", "minLength": 1 },
+    "value_estimate_usd": { "type": "number", "minimum": 0 },
+    "pii": { "type": "boolean" },
+    "consent": { "type": "boolean" },
+    "tags": { "type": "array", "items": { "type": "string" } },
+    "notes": { "type": "string" },
+    "lost_reason": { "type": "string" }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "lead_id": "lead_acme_base_001",
+  "name": "Acme Protocol",
+  "channel": "x",
+  "contact": "@acme",
+  "offer_sku": "PTN-DD-SNAPSHOT-24H",
+  "value_estimate_usd": 300,
+  "tags": ["onchain", "community"],
+  "notes": "Manual source: public website + public social handle. Add 1 sentence: why they are a fit.",
+  "pii": false,
+  "consent": false,
+  "source": "manual"
+}
+

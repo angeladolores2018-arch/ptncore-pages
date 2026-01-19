@@ -1,0 +1,171 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PTN Economic AI Offer Pack",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "meta",
+    "offers",
+    "listing_copy",
+    "outreach",
+    "delivery_sop",
+    "daily_metric",
+    "disclaimers"
+  ],
+  "properties": {
+    "meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "greeting",
+        "name",
+        "version",
+        "phi",
+        "protocols",
+        "alignment",
+        "identity",
+        "timestamp_utc"
+      ],
+      "properties": {
+        "greeting": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 },
+        "phi": { "type": "string", "minLength": 1 },
+        "protocols": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["SEP", "LEP", "MAAT"],
+          "properties": {
+            "SEP": { "type": "string", "minLength": 1 },
+            "LEP": { "type": "string", "minLength": 1 },
+            "MAAT": { "type": "string", "minLength": 1 }
+          }
+        },
+        "alignment": { "type": "string", "minLength": 1 },
+        "identity": { "type": "string", "minLength": 1 },
+        "timestamp_utc": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        }
+      }
+    },
+    "offers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sku",
+          "name",
+          "buyer_profile",
+          "deliverable",
+          "timeline",
+          "price_model",
+          "pricing_placeholder_eur",
+          "pricing_placeholder_usd",
+          "scope",
+          "excludes"
+        ],
+        "properties": {
+          "sku": { "type": "string", "minLength": 1 },
+          "name": { "type": "string", "minLength": 1 },
+          "buyer_profile": { "type": "string", "minLength": 1 },
+          "deliverable": { "type": "string", "minLength": 1 },
+          "timeline": { "type": "string", "minLength": 1 },
+          "price_model": { "type": "string", "minLength": 1 },
+          "pricing_placeholder_eur": { "type": "number", "minimum": 0 },
+          "pricing_placeholder_usd": { "type": "number", "minimum": 0 },
+          "scope": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+          "excludes": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+        }
+      }
+    },
+    "listing_copy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["upwork", "fiverr", "x"],
+      "properties": {
+        "upwork": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["title", "body"],
+          "properties": {
+            "title": { "type": "string", "minLength": 1 },
+            "body": { "type": "string", "minLength": 1 }
+          }
+        },
+        "fiverr": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["title", "body"],
+          "properties": {
+            "title": { "type": "string", "minLength": 1 },
+            "body": { "type": "string", "minLength": 1 }
+          }
+        },
+        "x": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["post"],
+          "properties": {
+            "post": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "outreach": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dms", "emails"],
+      "properties": {
+        "dms": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+        "emails": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["subject", "body"],
+            "properties": {
+              "subject": { "type": "string", "minLength": 1 },
+              "body": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    "delivery_sop": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["steps"],
+      "properties": {
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["title", "timebox", "checklist"],
+            "properties": {
+              "title": { "type": "string", "minLength": 1 },
+              "timebox": { "type": "string", "minLength": 1 },
+              "checklist": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+            }
+          }
+        }
+      }
+    },
+    "daily_metric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["metric", "target_per_day", "notes"],
+      "properties": {
+        "metric": { "type": "string", "minLength": 1 },
+        "target_per_day": { "type": "integer", "minimum": 0 },
+        "notes": { "type": "string" }
+      }
+    },
+    "disclaimers": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PTN Economic AI Event Ledger Item (JSONL line schema)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "timestamp_utc",
+    "event_id",
+    "lead_id",
+    "event",
+    "channel",
+    "offer_sku",
+    "value_usd",
+    "notes"
+  ],
+  "properties": {
+    "timestamp_utc": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "event_id": { "type": "string", "minLength": 1 },
+    "lead_id": { "type": "string", "minLength": 1 },
+    "event": { "type": "string", "enum": ["sent", "replied", "call_booked", "paid"] },
+    "channel": { "type": "string", "minLength": 1 },
+    "offer_sku": { "type": "string", "minLength": 1 },
+    "value_usd": { "type": "number", "minimum": 0 },
+    "notes": { "type": "string" }
+  }
+}
+

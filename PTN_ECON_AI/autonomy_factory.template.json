@@ -1,0 +1,77 @@
+{
+  "mode": "dry_run",
+  "auth": {
+    "bearer_token_env": "PTN_WEBHOOK_BEARER_TOKEN"
+  },
+  "paths": {
+    "inbound_messages_jsonl": "PTN_LEADS/inbound_messages.jsonl",
+    "email_events_jsonl": "PTN_LEADS/email_events.jsonl",
+    "suppression_list": "PTN_LEADS/suppression_list.txt",
+    "orders_jsonl": "PTN_ORDERS/orders.jsonl",
+    "stripe_events_jsonl": "PTN_ORDERS/stripe_events.jsonl"
+  },
+  "compliance": {
+    "include_unsubscribe": true,
+    "unsubscribe_mailto": "unsubscribe@example.com",
+    "retention_days": 30
+  },
+  "server": {
+    "host": "127.0.0.1",
+    "port": 5697
+  },
+  "inbound_imap": {
+    "host": "",
+    "port": 993,
+    "username": "",
+    "password_env": "IMAP_PASSWORD",
+    "mailbox": "INBOX",
+    "search": "UNSEEN",
+    "use_ssl": true
+  },
+  "email": {
+    "enabled": false,
+    "provider": "sendgrid",
+    "from_email": "you@example.com",
+    "from_name": "PTN Mercury",
+    "reply_to": "",
+    "sendgrid": {
+      "api_key_env": "SENDGRID_API_KEY"
+    },
+    "smtp": {
+      "host": "smtp.example.com",
+      "port": 587,
+      "username": "smtp-user",
+      "password_env": "SMTP_PASSWORD",
+      "use_starttls": true
+    }
+  },
+  "llm": {
+    "enabled": false,
+    "provider": "openai",
+    "openai": {
+      "api_key_env": "OPENAI_API_KEY",
+      "base_url": "https://api.openai.com/v1",
+      "model": "gpt-4o-mini"
+    },
+    "gateway": {
+      "base_url": ""
+    }
+  },
+  "links": {
+    "calendar_url": "",
+    "intake_form_url": "",
+    "pricing_url": "",
+    "sample_url": ""
+  },
+  "stripe": {
+    "enabled": false,
+    "secret_key_env": "STRIPE_SECRET_KEY",
+    "webhook_secret_env": "STRIPE_WEBHOOK_SECRET",
+    "payment_link_by_offer_sku": {
+      "PTN-DD-SNAPSHOT-24H": "",
+      "PTN-PULSE-WEEKLY": ""
+    },
+    "success_url": "",
+    "cancel_url": ""
+  }
+}

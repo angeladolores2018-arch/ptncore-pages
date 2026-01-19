@@ -1,0 +1,54 @@
+{
+  "mode": "dry_run",
+  "scoring": {
+    "auto_send_min_score": 80,
+    "approval_min_score": 50,
+    "max_per_day": 20
+  },
+  "compliance": {
+    "require_consent_for_autosend": true,
+    "allowed_channels_for_autosend": ["email"],
+    "respect_suppression_list": true,
+    "suppression_list_path": "PTN_LEADS/suppression_list.txt",
+    "include_unsubscribe": true,
+    "unsubscribe_mailto": "unsubscribe@example.com",
+    "retention_days": 30
+  },
+  "email": {
+    "enabled": false,
+    "provider": "sendgrid",
+    "from_email": "you@example.com",
+    "from_name": "PTN Mercury",
+    "reply_to": "",
+    "sendgrid": {
+      "api_key_env": "SENDGRID_API_KEY"
+    },
+    "smtp": {
+      "host": "smtp.example.com",
+      "port": 587,
+      "username": "smtp-user",
+      "password_env": "SMTP_PASSWORD",
+      "use_tls": true
+    }
+  },
+  "operator": {
+    "weekly_summary_email": ""
+  },
+  "lead_sources": {
+    "upwork_rss": [],
+    "google_places": {
+      "api_key_env": "GOOGLE_PLACES_API_KEY",
+      "queries": []
+    },
+    "import_jsonl": []
+  },
+  "templates": {
+    "subject": "Evidence-first on-chain snapshot (24h, no trading advice) — {lead_name} [ref:{lead_id}]",
+    "body": "Hi {lead_name},\n\nI deliver evidence-first on-chain research packs in 24h: structured JSON + a readable summary with public links.\n\nIf you share chain + contract (and optionally 2–5 public wallets), I’ll send a sample outline.\n\nBest,\n{from_name}\n\nref: {lead_id}\n{unsubscribe_line}\n"
+  },
+  "links": {
+    "calendar_url": "",
+    "sample_url": "",
+    "pricing_url": ""
+  }
+}

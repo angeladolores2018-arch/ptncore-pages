@@ -1,0 +1,49 @@
+{
+  "acceptance_stamp": "20260118T145811Z",
+  "lead_id": "lead_acceptance_20260118T145811Z",
+  "runs": {
+    "offer_factory_smoke": "/Volumes/ssd4tb/PTN_CORE/.ptn_runtime/PTN_REPORTS/ECON_AI/20260118T145811Z",
+    "offer_factory_apply": "/Volumes/ssd4tb/PTN_CORE/.ptn_runtime/PTN_REPORTS/ECON_AI/20260118T145812Z",
+    "lead_pipeline_smoke": "/Volumes/ssd4tb/PTN_CORE/.ptn_runtime/PTN_REPORTS/ECON_AI/20260118T145813Z",
+    "lead_pipeline_add": "/Volumes/ssd4tb/PTN_CORE/.ptn_runtime/PTN_REPORTS/ECON_AI/20260118T145813Z_1",
+    "lead_pipeline_mark_sent": "/Volumes/ssd4tb/PTN_CORE/.ptn_runtime/PTN_REPORTS/ECON_AI/20260118T145813Z_2",
+    "lead_pipeline_mark_reply": "/Volumes/ssd4tb/PTN_CORE/.ptn_runtime/PTN_REPORTS/ECON_AI/20260118T145813Z_3",
+    "delivery_forge_smoke": "/Volumes/ssd4tb/PTN_CORE/.ptn_runtime/PTN_REPORTS/ECON_AI/20260118T145814Z",
+    "delivery_forge_apply": "/Volumes/ssd4tb/PTN_CORE/.ptn_runtime/PTN_REPORTS/ECON_AI/20260118T145814Z_1",
+    "learning_loop_smoke": "/Volumes/ssd4tb/PTN_CORE/.ptn_runtime/PTN_REPORTS/ECON_AI/20260118T145814Z_2",
+    "learning_loop_apply": "/Volumes/ssd4tb/PTN_CORE/.ptn_runtime/PTN_REPORTS/ECON_AI/20260118T145814Z_3"
+  },
+  "artifacts": {
+    "offer_pack_json": "/Volumes/ssd4tb/PTN_CORE/PTN_PRODUCTS/MERCURY_REVENUE_PACKS/20260118T145812Z/offer_pack.json",
+    "leads_jsonl": "/Volumes/ssd4tb/PTN_CORE/PTN_LEADS/leads_20260118.jsonl",
+    "delivery_report_json": "/Volumes/ssd4tb/PTN_CORE/.ptn_runtime/PTN_REPORTS/ECON_AI/20260118T145814Z_1/delivery_report.json"
+  },
+  "revenue_sprint_v0_2": {
+    "acceptance_stamp": "20260118T212956Z",
+    "runs": {
+      "revenue_sprint_smoke": "/Volumes/ssd4tb/PTN_CORE/.ptn_runtime/PTN_REPORTS/MERCURY_REVENUE_SPRINT/20260118T212951Z",
+      "revenue_sprint_apply": "/Volumes/ssd4tb/PTN_CORE/.ptn_runtime/PTN_REPORTS/MERCURY_REVENUE_SPRINT/20260118T212956Z",
+      "offer_factory_apply": "/Volumes/ssd4tb/PTN_CORE/.ptn_runtime/PTN_REPORTS/ECON_AI/20260118T212956Z",
+      "lead_pipeline_build_lead_list": "/Volumes/ssd4tb/PTN_CORE/.ptn_runtime/PTN_REPORTS/ECON_AI/20260118T212956Z_1",
+      "outreach_queue_apply": "/Volumes/ssd4tb/PTN_CORE/.ptn_runtime/PTN_REPORTS/ECON_AI/20260118T212956Z_2",
+      "delivery_forge_apply": "/Volumes/ssd4tb/PTN_CORE/.ptn_runtime/PTN_REPORTS/ECON_AI/20260118T212956Z_3",
+      "learning_loop_apply": "/Volumes/ssd4tb/PTN_CORE/.ptn_runtime/PTN_REPORTS/ECON_AI/20260118T212956Z_4"
+    },
+    "artifacts": {
+      "bundle_dir": "/Volumes/ssd4tb/PTN_CORE/PTN_PRODUCTS/MERCURY_REVENUE_SPRINT/20260118T212956Z",
+      "daily_actions_md": "/Volumes/ssd4tb/PTN_CORE/PTN_PRODUCTS/MERCURY_REVENUE_SPRINT/20260118T212956Z/DAILY_ACTIONS.md",
+      "offer_pack_json": "/Volumes/ssd4tb/PTN_CORE/PTN_PRODUCTS/MERCURY_REVENUE_SPRINT/20260118T212956Z/OfferPack.json",
+      "offer_pack_md": "/Volumes/ssd4tb/PTN_CORE/PTN_PRODUCTS/MERCURY_REVENUE_SPRINT/20260118T212956Z/OfferPack.md",
+      "listing_copy_md": "/Volumes/ssd4tb/PTN_CORE/PTN_PRODUCTS/MERCURY_REVENUE_SPRINT/20260118T212956Z/ListingCopy.md",
+      "lead_list_json": "/Volumes/ssd4tb/PTN_CORE/PTN_PRODUCTS/MERCURY_REVENUE_SPRINT/20260118T212956Z/LeadList.json",
+      "outreach_queue_jsonl": "/Volumes/ssd4tb/PTN_CORE/PTN_PRODUCTS/MERCURY_REVENUE_SPRINT/20260118T212956Z/OUTREACH_QUEUE.jsonl",
+      "templates_md": "/Volumes/ssd4tb/PTN_CORE/PTN_PRODUCTS/MERCURY_REVENUE_SPRINT/20260118T212956Z/TEMPLATES.md",
+      "tracker_md": "/Volumes/ssd4tb/PTN_CORE/PTN_PRODUCTS/MERCURY_REVENUE_SPRINT/20260118T212956Z/TRACKER.md",
+      "kpi_json": "/Volumes/ssd4tb/PTN_CORE/PTN_PRODUCTS/MERCURY_REVENUE_SPRINT/20260118T212956Z/KPI.json",
+      "delivery_report_json": "/Volumes/ssd4tb/PTN_CORE/PTN_PRODUCTS/MERCURY_REVENUE_SPRINT/20260118T212956Z/DeliveryReport.json",
+      "delivery_report_md": "/Volumes/ssd4tb/PTN_CORE/PTN_PRODUCTS/MERCURY_REVENUE_SPRINT/20260118T212956Z/DeliveryReport.md",
+      "learning_notes_md": "/Volumes/ssd4tb/PTN_CORE/PTN_PRODUCTS/MERCURY_REVENUE_SPRINT/20260118T212956Z/LearningNotes.md",
+      "next_day_plan_md": "/Volumes/ssd4tb/PTN_CORE/PTN_PRODUCTS/MERCURY_REVENUE_SPRINT/20260118T212956Z/NextDayPlan.md"
+    }
+  }
+}
