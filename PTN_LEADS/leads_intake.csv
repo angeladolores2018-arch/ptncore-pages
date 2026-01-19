@@ -1,0 +1,2 @@
+lead_id,name,channel,contact,offer_sku,value_estimate_usd,tags,notes,consent,pii
+lead_demo_001,Demo Project,x,@demo,PTN-DD-SNAPSHOT-24H,250,"onchain,founder","manual intake template; replace with real prospect",false,false

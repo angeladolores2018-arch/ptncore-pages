@@ -1,0 +1,6 @@
+*
+!.gitignore
+
+# Track templates / docs (manual-safe)
+!leads_intake.csv
+!leads_intake.jsonl
