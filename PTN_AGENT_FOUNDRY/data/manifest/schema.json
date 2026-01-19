@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PTN Data Manifest Entry",
+  "type": "object",
+  "required": ["id", "source", "license", "consent", "pii", "usage_scope"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "source": { "type": "string", "minLength": 1 },
+    "license": { "type": "string", "minLength": 1 },
+    "consent": { "type": "string", "minLength": 1 },
+    "pii": {
+      "type": "object",
+      "required": ["contains_pii"],
+      "properties": {
+        "contains_pii": { "type": "boolean" },
+        "types": { "type": "array", "items": { "type": "string" } },
+        "handling": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "usage_scope": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1
+    },
+    "notes": { "type": "string" }
+  },
+  "additionalProperties": true
+}
+

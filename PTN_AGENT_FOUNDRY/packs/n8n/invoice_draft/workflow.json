@@ -1,0 +1,59 @@
+{
+  "name": "Invoice Draft (Template)",
+  "nodes": [
+    {
+      "id": "trigger",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [240, 300],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "invoice-draft",
+        "responseMode": "onReceived"
+      }
+    },
+    {
+      "id": "compose",
+      "name": "Compose Draft",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [520, 300],
+      "parameters": {
+        "keepOnlySet": true,
+        "values": {
+          "string": [
+            { "name": "invoice_number", "value": "={{$now.toISO()}}" },
+            { "name": "customer_email", "value": "={{$json.customer_email}}" },
+            { "name": "amount", "value": "={{$json.amount}}" },
+            { "name": "currency", "value": "={{$json.currency || 'USD'}}" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "notify",
+      "name": "Send for Review (Placeholder)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [820, 300],
+      "parameters": {
+        "toEmail": "={{$json.customer_email}}",
+        "subject": "Invoice Draft Ready",
+        "text": "Draft invoice: {{$json.invoice_number}} — {{$json.amount}} {{$json.currency}}"
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [[{ "node": "Compose Draft", "type": "main", "index": 0 }]]
+    },
+    "Compose Draft": {
+      "main": [[{ "node": "Send for Review (Placeholder)", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {},
+  "versionId": "template"
+}
+

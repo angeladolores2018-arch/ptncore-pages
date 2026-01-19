@@ -1,0 +1,8 @@
+{
+  "tools": [
+    "foundry_status",
+    "list_packs",
+    "scan_rights"
+  ]
+}
+

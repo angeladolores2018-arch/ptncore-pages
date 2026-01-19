@@ -1,0 +1,59 @@
+{
+  "name": "Weekly Ops Report (Template)",
+  "nodes": [
+    {
+      "id": "cron",
+      "name": "Weekly Cron",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [240, 300],
+      "parameters": {
+        "triggerTimes": {
+          "item": [
+            { "mode": "everyWeek", "hour": 9, "minute": 0, "weekday": "Monday" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fetch",
+      "name": "Fetch KPIs (Placeholder)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [520, 300],
+      "parameters": {
+        "url": "https://metrics.example.com/api/weekly",
+        "method": "GET",
+        "jsonParameters": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "format",
+      "name": "Format Report",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [820, 300],
+      "parameters": {
+        "keepOnlySet": true,
+        "values": {
+          "string": [
+            { "name": "text", "value": "Weekly Ops: {{$json}}" }
+          ]
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Weekly Cron": {
+      "main": [[{ "node": "Fetch KPIs (Placeholder)", "type": "main", "index": 0 }]]
+    },
+    "Fetch KPIs (Placeholder)": {
+      "main": [[{ "node": "Format Report", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {},
+  "versionId": "template"
+}
+

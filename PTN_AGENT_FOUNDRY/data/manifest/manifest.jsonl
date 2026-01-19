@@ -1,0 +1,4 @@
+{"id":"lead_capture_demo_v1","source":"internal/demo_webhook","license":"proprietary","consent":"explicit","pii":{"contains_pii":true,"types":["email","phone"],"handling":"encrypted_at_rest"},"usage_scope":["automation"],"notes":"Demo only; replace with real consented data."}
+{"id":"ops_metrics_demo_v1","source":"internal/weekly_ops_export","license":"proprietary","consent":"none","pii":{"contains_pii":false},"usage_scope":["automation","reporting"]}
+{"id":"public_docs_seed_v1","source":"public/docs_snapshot","license":"cc-by-4.0","consent":"n/a","pii":{"contains_pii":false},"usage_scope":["training"],"notes":"Ensure attribution if redistributed."}
+
