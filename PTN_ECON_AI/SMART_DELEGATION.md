@@ -56,6 +56,16 @@ Config’te `lead_sources`:
 - `google_places`: Places API ile lead keşfi (email vermez; “website/maps link” üretir)
 - `import_jsonl`: dış JSONL dosyalarını içe aktarır (senin ürettiğin/sağladığın lead listeleri)
 
+### Geo hedefleme: Avrupa + çevresi + global
+`google_places` içinde iki yöntem var:
+- Basit: `queries` listesi
+- Önerilen: `packs` + `pack_rotation` (örn. günlük Avrupa→near→global rotasyonu)
+
+Config örneği (özet):
+- `pack_rotation.mode`: `daily|fixed|all`
+- `pack_rotation.packs_per_run`: her çalıştırmada kaç pack
+- `packs[].name`: `europe`, `near_europe`, `global` gibi
+
 ## Çıktılar
 
 Run raporları:
@@ -82,4 +92,3 @@ vNext (modüler eklenti katmanları):
 - AI reply agent (gateway/OpenAI provider)
 - Proposal template + Stripe payment link + webhook (paid → delivery)
 - Delivery worker (paid order → `Φ_PTN_HEPHAESTUS_DELIVERY_FORGE_V1.sh` + email delivery)
-

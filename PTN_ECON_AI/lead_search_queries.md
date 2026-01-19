@@ -71,7 +71,6 @@ Goal: build a daily list of 10 relevant prospects without scraping gated/paid co
 
 ## Hard Stops
 - No scraping gated/paid content.
-- No mass automation or auto-sending.
+- No ToS-violating scraping or mass blasting. Auto-send is **opt-in** (config `mode=send`) and should be capped, email-only, and opt-out respectful.
 - No trading advice / buy-sell language.
 - No secrets or private keys.
-

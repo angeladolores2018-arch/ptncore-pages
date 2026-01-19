@@ -4,7 +4,7 @@ This guide is for building a small, high-quality lead list without violating Ter
 
 ## Non-Negotiables
 - No automated scraping of gated/paid content.
-- No mass outreach automation. The system generates a queue + templates only; sending is manual.
+- Default is manual-safe. Auto-send is **opt-in** (config `mode=send`) and limited to **email** with caps + suppression + unsubscribe; DMs remain manual.
 - Prefer public handles over emails. If an email is stored, set `pii=true` and require `consent=true`.
 
 ## Safe Lead Sources (Examples)
