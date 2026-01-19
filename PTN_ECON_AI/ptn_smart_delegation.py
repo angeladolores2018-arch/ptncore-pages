@@ -711,11 +711,72 @@ def ingest_leads(ptn_core: Path, config: Dict[str, Any], *, artifacts_dir: Path)
     gp = lead_sources.get("google_places", {}) or {}
     gp_key_env = str(gp.get("api_key_env", "GOOGLE_PLACES_API_KEY") or "GOOGLE_PLACES_API_KEY").strip()
     gp_key = str(os.environ.get(gp_key_env, "") or "").strip()
-    queries = gp.get("queries", []) or []
-    if gp_key and isinstance(queries, list):
-        for q in queries:
-            if not isinstance(q, dict):
+    gp_rotation_mode = ""
+    gp_packs_configured = 0
+    gp_packs_selected: List[str] = []
+    gp_selected_queries: List[Tuple[Dict[str, Any], str]] = []
+
+    packs = gp.get("packs", []) or []
+    if isinstance(packs, list) and packs:
+        gp_packs_configured = len(packs)
+        rotation = gp.get("pack_rotation", {}) or {}
+        gp_rotation_mode = str(rotation.get("mode", "daily") or "daily").strip().lower()
+        packs_per_run = int(rotation.get("packs_per_run", 1) or 1)
+
+        selected_packs: List[Any] = []
+        if gp_rotation_mode == "daily":
+            start = int(sha256_hex(utc_day())[:8], 16) % len(packs)
+            n = max(1, min(len(packs), packs_per_run))
+            selected_packs = [packs[(start + i) % len(packs)] for i in range(n)]
+        elif gp_rotation_mode == "fixed":
+            wanted = {
+                str(x).strip()
+                for x in (rotation.get("selected_packs", []) or [])
+                if str(x).strip()
+            }
+            selected_packs = [p for p in packs if isinstance(p, dict) and str(p.get("name", "") or "").strip() in wanted] if wanted else []
+            if not selected_packs:
+                n = max(1, min(len(packs), packs_per_run))
+                selected_packs = packs[:n]
+        elif gp_rotation_mode == "all":
+            selected_packs = packs
+        else:
+            n = max(1, min(len(packs), packs_per_run))
+            selected_packs = packs[:n]
+
+        for pack in selected_packs:
+            if not isinstance(pack, dict):
                 continue
+            pack_name = str(pack.get("name", "") or "").strip()
+            if pack_name:
+                gp_packs_selected.append(pack_name)
+            pack_max = int(pack.get("max_results", 10) or 10)
+            pack_offer_sku = str(pack.get("offer_sku", "PTN-DD-SNAPSHOT-24H") or "PTN-DD-SNAPSHOT-24H").strip()
+            pack_tags = parse_tags(pack.get("tags", []))
+            qs = pack.get("queries", []) or []
+            if not isinstance(qs, list):
+                continue
+            for q in qs:
+                if not isinstance(q, dict):
+                    continue
+                q2 = dict(q)
+                q2.setdefault("max_results", pack_max)
+                q2.setdefault("offer_sku", pack_offer_sku)
+                tags = parse_tags(q2.get("tags", []))
+                if pack_name:
+                    tags.append(f"geo_pack:{pack_name}")
+                tags = list(dict.fromkeys([t for t in (tags + pack_tags) if t]))
+                q2["tags"] = tags
+                gp_selected_queries.append((q2, pack_name))
+    else:
+        queries = gp.get("queries", []) or []
+        if isinstance(queries, list):
+            for q in queries:
+                if isinstance(q, dict):
+                    gp_selected_queries.append((q, ""))
+
+    if gp_key:
+        for q, _pack_name in gp_selected_queries:
             query = str(q.get("query", "") or "").strip()
             max_results = int(q.get("max_results", 10) or 10)
             offer_sku = str(q.get("offer_sku", "PTN-DD-SNAPSHOT-24H") or "PTN-DD-SNAPSHOT-24H").strip()
@@ -773,7 +834,10 @@ def ingest_leads(ptn_core: Path, config: Dict[str, Any], *, artifacts_dir: Path)
         "retention_removed": int(removed),
         "sources": {
             "upwork_rss": len(lead_sources.get("upwork_rss", []) or []),
-            "google_places_queries": len((lead_sources.get("google_places", {}) or {}).get("queries", []) or []),
+            "google_places_queries": len(gp_selected_queries),
+            "google_places_packs_configured": int(gp_packs_configured),
+            "google_places_packs_selected": list(dict.fromkeys([p for p in gp_packs_selected if p])),
+            "google_places_pack_rotation_mode": gp_rotation_mode,
             "import_jsonl": len(lead_sources.get("import_jsonl", []) or []),
         },
         "google_places_key_env": gp_key_env,

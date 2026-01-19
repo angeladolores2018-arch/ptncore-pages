@@ -38,6 +38,43 @@
     "upwork_rss": [],
     "google_places": {
       "api_key_env": "GOOGLE_PLACES_API_KEY",
+      "pack_rotation": {
+        "mode": "all",
+        "packs_per_run": 3
+      },
+      "packs": [
+        {
+          "name": "europe",
+          "max_results": 8,
+          "tags": ["geo:europe", "onchain", "protocol"],
+          "queries": [
+            { "query": "web3 agency Berlin", "tags": ["city:berlin"] },
+            { "query": "crypto marketing agency London", "tags": ["city:london"] },
+            { "query": "blockchain consulting Paris", "tags": ["city:paris"] },
+            { "query": "tokenomics consulting Zurich", "tags": ["city:zurich"] }
+          ]
+        },
+        {
+          "name": "near_europe",
+          "max_results": 8,
+          "tags": ["geo:near_europe", "onchain", "protocol"],
+          "queries": [
+            { "query": "blockchain consulting Istanbul", "tags": ["city:istanbul"] },
+            { "query": "crypto marketing agency Dubai", "tags": ["city:dubai"] },
+            { "query": "web3 agency Tel Aviv", "tags": ["city:tel_aviv"] }
+          ]
+        },
+        {
+          "name": "global",
+          "max_results": 8,
+          "tags": ["geo:global", "onchain", "protocol"],
+          "queries": [
+            { "query": "blockchain consulting New York", "tags": ["city:new_york"] },
+            { "query": "web3 agency Singapore", "tags": ["city:singapore"] },
+            { "query": "crypto marketing agency Toronto", "tags": ["city:toronto"] }
+          ]
+        }
+      ],
       "queries": []
     },
     "import_jsonl": []
