@@ -1,0 +1,35 @@
+.vercel
+
+# Never commit git lock files (safety)
+.git/index.lock
+**/.git/index.lock
+
+# PTN_DAEDALUS_GIT_ANCHOR_V1_BEGIN
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+*.pyo
+*.so
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Secrets
+.env
+.env.*
+
+# PTN runtime / artifacts
+.ptn_runtime/
+PTN_RUNS/
+PTN_RUNS/**
+*.log
+# PTN_DAEDALUS_GIT_ANCHOR_V1_END
