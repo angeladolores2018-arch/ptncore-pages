@@ -1,49 +1,9 @@
 {
   "anchor_dir": "/Volumes/ssd4tb/PTN_CORE",
-  "git": {
-    "anchor": "/Volumes/ssd4tb/PTN_CORE",
-    "branch": "feature/athena-agent-foundry-v1",
-    "remotes": [
-      "github\thttps://github.com/artistichorizonx-web/PTN_CORE.git (fetch)",
-      "github\thttps://github.com/artistichorizonx-web/PTN_CORE.git (push)",
-      "import__artistichorizonx-web_PTN-One\t/Volumes/ssd4tb/PTN_CORE/.ptn_runtime/PTN_REPORTS/\u03a6_PTN_ATHENA_MONOREPO_ASCENSION_V1/20260116T185546Z/_work/artistichorizonx-web_PTN-One.repo (fetch)",
-      "import__artistichorizonx-web_PTN-One\t/Volumes/ssd4tb/PTN_CORE/.ptn_runtime/PTN_REPORTS/\u03a6_PTN_ATHENA_MONOREPO_ASCENSION_V1/20260116T185546Z/_work/artistichorizonx-web_PTN-One.repo (push)",
-      "import__artistichorizonx-web_PhiTractatusNexus-PTN\t/Volumes/ssd4tb/PTN_CORE/.ptn_runtime/PTN_REPORTS/\u03a6_PTN_ATHENA_MONOREPO_ASCENSION_V1/20260116T185546Z/_work/artistichorizonx-web_PhiTractatusNexus-PTN.repo (fetch)",
-      "import__artistichorizonx-web_PhiTractatusNexus-PTN\t/Volumes/ssd4tb/PTN_CORE/.ptn_runtime/PTN_REPORTS/\u03a6_PTN_ATHENA_MONOREPO_ASCENSION_V1/20260116T185546Z/_work/artistichorizonx-web_PhiTractatusNexus-PTN.repo (push)",
-      "import__artistichorizonx-web_PiZenith-LIVE\t/Volumes/ssd4tb/PTN_CORE/.ptn_runtime/PTN_REPORTS/\u03a6_PTN_ATHENA_MONOREPO_ASCENSION_V1/20260116T185546Z/_work/artistichorizonx-web_PiZenith-LIVE.repo (fetch)",
-      "import__artistichorizonx-web_PiZenith-LIVE\t/Volumes/ssd4tb/PTN_CORE/.ptn_runtime/PTN_REPORTS/\u03a6_PTN_ATHENA_MONOREPO_ASCENSION_V1/20260116T185546Z/_work/artistichorizonx-web_PiZenith-LIVE.repo (push)",
-      "import__artistichorizonx-web_PiZenith-Nexus\t/Volumes/ssd4tb/PTN_CORE/.ptn_runtime/PTN_REPORTS/\u03a6_PTN_ATHENA_MONOREPO_ASCENSION_V1/20260116T185546Z/_work/artistichorizonx-web_PiZenith-Nexus.repo (fetch)",
-      "import__artistichorizonx-web_PiZenith-Nexus\t/Volumes/ssd4tb/PTN_CORE/.ptn_runtime/PTN_REPORTS/\u03a6_PTN_ATHENA_MONOREPO_ASCENSION_V1/20260116T185546Z/_work/artistichorizonx-web_PiZenith-Nexus.repo (push)",
-      "import__artistichorizonx-web_artistichorizonx-web.github.io\t/Volumes/ssd4tb/PTN_CORE/.ptn_runtime/PTN_REPORTS/\u03a6_PTN_ATHENA_MONOREPO_ASCENSION_V1/20260116T185546Z/_work/artistichorizonx-web_artistichorizonx-web.github.io.repo (fetch)",
-      "import__artistichorizonx-web_artistichorizonx-web.github.io\t/Volumes/ssd4tb/PTN_CORE/.ptn_runtime/PTN_REPORTS/\u03a6_PTN_ATHENA_MONOREPO_ASCENSION_V1/20260116T185546Z/_work/artistichorizonx-web_artistichorizonx-web.github.io.repo (push)",
-      "import__artistichorizonx-web_mysite-ptn\t/Volumes/ssd4tb/PTN_CORE/.ptn_runtime/PTN_REPORTS/\u03a6_PTN_ATHENA_MONOREPO_ASCENSION_V1/20260116T185546Z/_work/artistichorizonx-web_mysite-ptn.repo (fetch)",
-      "import__artistichorizonx-web_mysite-ptn\t/Volumes/ssd4tb/PTN_CORE/.ptn_runtime/PTN_REPORTS/\u03a6_PTN_ATHENA_MONOREPO_ASCENSION_V1/20260116T185546Z/_work/artistichorizonx-web_mysite-ptn.repo (push)",
-      "import__artistichorizonx-web_piZenith\t/Volumes/ssd4tb/PTN_CORE/.ptn_runtime/PTN_REPORTS/\u03a6_PTN_ATHENA_MONOREPO_ASCENSION_V1/20260116T185546Z/_work/artistichorizonx-web_piZenith.repo (fetch)",
-      "import__artistichorizonx-web_piZenith\t/Volumes/ssd4tb/PTN_CORE/.ptn_runtime/PTN_REPORTS/\u03a6_PTN_ATHENA_MONOREPO_ASCENSION_V1/20260116T185546Z/_work/artistichorizonx-web_piZenith.repo (push)",
-      "import__artistichorizonx-web_ptn-portal\t/Volumes/ssd4tb/PTN_CORE/.ptn_runtime/PTN_REPORTS/\u03a6_PTN_ATHENA_MONOREPO_ASCENSION_V1/20260116T185546Z/_work/artistichorizonx-web_ptn-portal.repo (fetch)",
-      "import__artistichorizonx-web_ptn-portal\t/Volumes/ssd4tb/PTN_CORE/.ptn_runtime/PTN_REPORTS/\u03a6_PTN_ATHENA_MONOREPO_ASCENSION_V1/20260116T185546Z/_work/artistichorizonx-web_ptn-portal.repo (push)",
-      "import__artistichorizonx-web_ptn-veil\t/Volumes/ssd4tb/PTN_CORE/.ptn_runtime/PTN_REPORTS/\u03a6_PTN_ATHENA_MONOREPO_ASCENSION_V1/20260116T185546Z/_work/artistichorizonx-web_ptn-veil.repo (fetch)",
-      "import__artistichorizonx-web_ptn-veil\t/Volumes/ssd4tb/PTN_CORE/.ptn_runtime/PTN_REPORTS/\u03a6_PTN_ATHENA_MONOREPO_ASCENSION_V1/20260116T185546Z/_work/artistichorizonx-web_ptn-veil.repo (push)",
-      "origin\tDISABLED://https://github.com/artistichorizonx-web/PTN_CORE.git (fetch)",
-      "origin\tDISABLED://https://github.com/artistichorizonx-web/PTN_CORE.git (push)"
-    ],
-    "status": "## feature/athena-agent-foundry-v1\n D .ptn/PTN_memory_log.md\n D .ptn/UUT.md\n D .ptn/address_analysis_summary.md\n D .ptn/address_reports/0x8b82E60e4353E0f65EC0aD27C852B0c252962b59.json\n D .ptn/address_reports/0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266.json\n M PTN_ECON_AI/AUTONOMY_FACTORY.md\n M PTN_ECON_AI/RUNBOOK.md\n M PTN_ECON_AI/SMART_DELEGATION.md\n M PTN_ECON_AI/autonomy_factory.template.json\n M PTN_ECON_AI/ptn_autonomy_webhooks.py\n M PTN_ECON_AI/ptn_fulfillment_worker.py\n M PTN_ECON_AI/ptn_money_loop.py\n M PTN_ECON_AI/ptn_reply_agent.py\n M PTN_ECON_AI/ptn_smart_delegation.py\n M PTN_ECON_AI/smart_delegation.template.json\n M PTN_JOBNAVI/openapi.yaml\n M PTN_LEADS/leads_intake.jsonl\n M README.md\n M \"\\316\\246_PTN_APOLLO_LEAD_PIPELINE_V1.sh\"\n M \"\\316\\246_PTN_AUTONOMY_FACTORY_V1.sh\"\n M \"\\316\\246_PTN_AUTONOMY_WEBHOOKS_V1.sh\"\n M \"\\316\\246_PTN_HEPHAESTUS_DELIVERY_FORGE_V1.sh\"\n M \"\\316\\246_PTN_HERMES_OFFER_FACTORY_V1.sh\"\n M \"\\316\\246_PTN_HERMES_OUTREACH_QUEUE_V1.sh\"\n M \"\\316\\246_PTN_HERMES_REVENUE_ENGINE_V1.sh\"\n M \"\\316\\246_PTN_MERCURY_REVENUE_SPRINT_V1.sh\"\n M \"\\316\\246_PTN_MNEMOSYNE_LEARNING_LOOP_V1.sh\"\n M \"\\316\\246_PTN_SMART_DELEGATION_V1.sh\"",
-    "top": "/Volumes/ssd4tb/PTN_CORE"
-  },
-  "github": {
-    "gh_auth": {
-      "installed": true,
-      "ok": true,
-      "rc": 0,
-      "tail": "github.com\n  \u2713 Logged in to github.com account artistichorizonx-web (keyring)\n  - Active account: true\n  - Git operations protocol: https\n  - Token: gho_************************************\n  - Token scopes: 'gist', 'read:org', 'repo', 'workflow'"
-    },
-    "github_token_set": false
-  },
-  "notes": [
-    "This file is generated by PTN Daedalus Git Anchor.",
-    "If no remotes are configured, connect this repository to GitHub to enable awareness."
-  ],
-  "ptn_root": "/Volumes/ssd4tb",
-  "schema": "PTN_GIT_ANCHOR_V1",
-  "stamp_utc": "20260131T220939Z"
+  "branch": "feature/athena-agent-foundry-v1",
+  "gh_auth_ok": true,
+  "remote_github_url": "https://github.com/artistichorizonx-web/PTN_CORE.git",
+  "schema_version": "PTN_GIT_ANCHOR_V1",
+  "stamp_utc": "20260131T223419Z",
+  "token_env_present": false
 }
