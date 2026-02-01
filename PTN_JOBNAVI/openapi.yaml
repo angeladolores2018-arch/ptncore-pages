@@ -2,26 +2,203 @@ openapi: 3.1.0
 info:
   title: PTN JobNavi — Hermes Recruit Oracle API
   version: 1.0.0
-  description: Local-to-global job discovery, explanation, planning, and consent-based application automation.
+  description: |
+    Local-to-global job discovery, explanation, planning, and consent-based application automation.
+
 servers:
   - url: https://ptnjobnavi.your-domain.example
+
 paths:
-  /health:
-    get:
-      operationId: health
-      summary: Health check
-      responses:
-        "200":
-          description: OK
   /v1/jobs/search:
     post:
-      operationId: jobsSearch
-      summary: Search jobs (hybrid language support)
-  /v1/jobs/explain:
+      operationId: jobSearch
+      summary: Search jobs
+      description: Search jobs across sources with filters and locale/language preferences.
+      security: []
+      x-openai-isConsequential: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                query: { type: string }
+                location: { type: string }
+                remote_only: { type: boolean, default: false }
+                language: { type: string, description: "BCP-47 language tag, e.g. en, tr, de, fr" }
+                limit: { type: integer, default: 25, minimum: 1, maximum: 100 }
+              required: [query]
+      responses:
+        "200":
+          description: Job list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  jobs:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        job_id: { type: string }
+                        title: { type: string }
+                        company: { type: string }
+                        location: { type: string }
+                        url: { type: string }
+                        score: { type: number }
+                        date: { type: string }
+                  source_meta:
+                    type: object
+
+  /v1/jobs/{job_id}:
+    get:
+      operationId: jobGet
+      summary: Get job details
+      description: Fetch verified details for a specific job id.
+      security: []
+      x-openai-isConsequential: false
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Job details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  job:
+                    type: object
+
+  /v1/fit/score:
     post:
-      operationId: jobsExplain
-      summary: Explain fit + risks for a job posting
+      operationId: fitScore
+      summary: Fit scoring
+      description: Score fit between user profile and a job, return risks and rationale.
+      security: []
+      x-openai-isConsequential: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                job_id: { type: string }
+                profile_id: { type: string }
+                language: { type: string }
+              required: [job_id, profile_id]
+      responses:
+        "200":
+          description: Fit result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  score: { type: number }
+                  rationale: { type: string }
+                  risks:
+                    type: array
+                    items: { type: string }
+
+  /v1/plan:
+    post:
+      operationId: planNextSteps
+      summary: Plan next steps
+      description: Generate an execution plan and checklist for a job application.
+      security: []
+      x-openai-isConsequential: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                job_id: { type: string }
+                profile_id: { type: string }
+                language: { type: string }
+              required: [job_id, profile_id]
+      responses:
+        "200":
+          description: Plan
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  checklist:
+                    type: array
+                    items: { type: string }
+                  timeline:
+                    type: array
+                    items: { type: string }
+
   /v1/applications/draft:
     post:
-      operationId: applicationsDraft
-      summary: Draft application materials (consent-based)
+      operationId: applicationDraft
+      summary: Draft application
+      description: Draft cover letter + tailored resume bullets, consent-based.
+      security: []
+      x-openai-isConsequential: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                job_id: { type: string }
+                profile_id: { type: string }
+                language: { type: string }
+              required: [job_id, profile_id]
+      responses:
+        "200":
+          description: Draft
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  cover_letter: { type: string }
+                  resume_bullets:
+                    type: array
+                    items: { type: string }
+
+  /v1/applications/submit:
+    post:
+      operationId: applicationSubmit
+      summary: Submit application
+      description: Submit an application only when consent is explicitly provided.
+      security: []
+      x-openai-isConsequential: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                job_id: { type: string }
+                profile_id: { type: string }
+                consent_token: { type: string }
+              required: [job_id, profile_id, consent_token]
+      responses:
+        "200":
+          description: Submission status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string }
+                  receipt: { type: string }
+
+components:
+  schemas: {}

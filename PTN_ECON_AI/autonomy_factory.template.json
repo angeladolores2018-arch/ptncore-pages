@@ -68,10 +68,19 @@
     "secret_key_env": "STRIPE_SECRET_KEY",
     "webhook_secret_env": "STRIPE_WEBHOOK_SECRET",
     "payment_link_by_offer_sku": {
+      "PTN-AUTO-BLUEPRINT-24H": "",
       "PTN-DD-SNAPSHOT-24H": "",
       "PTN-PULSE-WEEKLY": ""
     },
     "success_url": "",
     "cancel_url": ""
+  },
+  "onchain_redeem": {
+    "enabled": false,
+    "chain": "base",
+    "token": "",
+    "rpc_url": "",
+    "confirmations": 5,
+    "max_blocks": 900
   }
 }

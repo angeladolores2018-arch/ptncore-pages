@@ -2,8 +2,9 @@
   "mode": "dry_run",
   "scoring": {
     "auto_send_min_score": 80,
-    "approval_min_score": 50,
-    "max_per_day": 20
+    "approval_min_score": 55,
+    "max_per_day": 20,
+    "max_approval_per_day": 40
   },
   "compliance": {
     "require_consent_for_autosend": true,
@@ -36,6 +37,149 @@
   },
   "lead_sources": {
     "upwork_rss": [],
+    "rss_feeds": [
+      {
+        "url": "https://www.reddit.com/r/Jobs4Bitcoins/.rss",
+        "channel": "website",
+        "offer_sku": "auto",
+        "max_items": 12,
+        "tags": ["job_post", "geo:global"],
+        "keywords": [
+          "web3",
+          "blockchain",
+          "crypto",
+          "solidity",
+          "smart contract",
+          "defi",
+          "tokenomics",
+          "on-chain",
+          "onchain",
+          "dune",
+          "nansen",
+          "automation",
+          "zapier",
+          "n8n",
+          "make",
+          "workflow",
+          "webhook",
+          "seo",
+          "wordpress",
+          "shopify",
+          "react",
+          "next.js",
+          "nextjs",
+          "ai",
+          "chatbot",
+          "gpt"
+        ],
+        "exclude_keywords": [
+          "clippers",
+          "tiktok",
+          "reels",
+          "shorts",
+          "streamer",
+          "voice recording",
+          "thumbnail",
+          "$10 per account",
+          "per account",
+          "virtual assistant",
+          "data entry"
+        ]
+      },
+      {
+        "url": "https://www.reddit.com/r/forhire/.rss",
+        "channel": "website",
+        "offer_sku": "auto",
+        "max_items": 12,
+        "tags": ["job_post", "geo:global"],
+        "keywords": [
+          "web3",
+          "blockchain",
+          "crypto",
+          "solidity",
+          "smart contract",
+          "defi",
+          "tokenomics",
+          "on-chain",
+          "onchain",
+          "dune",
+          "nansen",
+          "automation",
+          "zapier",
+          "n8n",
+          "make",
+          "workflow",
+          "webhook",
+          "seo",
+          "wordpress",
+          "shopify",
+          "react",
+          "next.js",
+          "nextjs",
+          "ai",
+          "chatbot",
+          "gpt"
+        ],
+        "exclude_keywords": [
+          "clippers",
+          "tiktok",
+          "reels",
+          "shorts",
+          "streamer",
+          "voice recording",
+          "thumbnail",
+          "$10 per account",
+          "per account",
+          "virtual assistant",
+          "data entry"
+        ]
+      }
+    ],
+    "osm_nominatim": {
+      "endpoint": "https://nominatim.openstreetmap.org/search",
+      "user_agent": "PTN/SmartDelegation (contact: you@example.com)",
+      "throttle_s": 1.0,
+      "pack_rotation": {
+        "mode": "all",
+        "packs_per_run": 3
+      },
+      "packs": [
+        {
+          "name": "europe",
+          "offer_sku": "auto",
+          "max_results": 6,
+          "tags": ["geo:europe"],
+          "queries": [
+            { "query": "web3 agency Berlin", "tags": ["city:berlin", "onchain", "protocol"] },
+            { "query": "tokenomics consulting Zurich", "tags": ["city:zurich", "onchain", "tokenomics"] },
+            { "query": "seo agency Berlin", "tags": ["city:berlin", "automation", "seo"] }
+          ]
+        },
+        {
+          "name": "near_europe",
+          "offer_sku": "auto",
+          "max_results": 6,
+          "tags": ["geo:near_europe"],
+          "queries": [
+            { "query": "blockchain consulting Istanbul", "tags": ["city:istanbul", "onchain", "protocol"] },
+            { "query": "seo agency Istanbul", "tags": ["city:istanbul", "automation", "seo"] },
+            { "query": "automation agency Dubai", "tags": ["city:dubai", "automation", "workflow"] }
+          ]
+        },
+        {
+          "name": "global",
+          "offer_sku": "auto",
+          "max_results": 6,
+          "tags": ["geo:global"],
+          "queries": [
+            { "query": "blockchain consulting New York", "tags": ["city:new_york", "onchain", "protocol"] },
+            { "query": "seo agency Singapore", "tags": ["city:singapore", "automation", "seo"] },
+            { "query": "wordpress developer Toronto", "tags": ["city:toronto", "automation", "web"] }
+          ]
+        }
+      ],
+      "queries": []
+    },
     "google_places": {
       "api_key_env": "GOOGLE_PLACES_API_KEY",
       "pack_rotation": {
@@ -80,8 +224,8 @@
     "import_jsonl": []
   },
   "templates": {
-    "subject": "Evidence-first on-chain snapshot (24h, no trading advice) — {lead_name} [ref:{lead_id}]",
-    "body": "Hi {lead_name},\n\nI deliver evidence-first on-chain research packs in 24h: structured JSON + a readable summary with public links.\n\nIf you share chain + contract (and optionally 2–5 public wallets), I’ll send a sample outline.\n\nBest,\n{from_name}\n\nref: {lead_id}\n{unsubscribe_line}\n"
+    "subject": "24h evidence pack + next steps — {lead_name} [ref:{lead_id}]",
+    "body": "Hi {lead_name},\n\n{pitch_line}\n\nIf you share 2–3 details (goal + deadline + any links), I’ll reply with a short outline and the clean next step.\n\nBest,\n{from_name}\n\nref: {lead_id}\n{unsubscribe_line}\n"
   },
   "links": {
     "calendar_url": "",

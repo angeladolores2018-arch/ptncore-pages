@@ -1,9 +1,9 @@
 {
-  "anchor_dir": "/Volumes/ssd4tb/PTN_CORE",
+  "schema": "PTN_GIT_ANCHOR_V1",
+  "stamp_utc": "20260201T085756Z",
+  "ptn_root": "/Volumes/ssd4tb",
+  "ptn_core": "/Volumes/ssd4tb/PTN_CORE",
+  "identity": "\u03a6_PTN_DAEDALUS_ATLAS_STABLE_AUTOMATON_V2",
   "branch": "feature/athena-agent-foundry-v1",
-  "gh_auth_ok": true,
-  "remote_github_url": "https://github.com/artistichorizonx-web/PTN_CORE.git",
-  "schema_version": "PTN_GIT_ANCHOR_V1",
-  "stamp_utc": "20260131T223419Z",
-  "token_env_present": false
+  "remote_origin": "DISABLED://https://github.com/artistichorizonx-web/PTN_CORE.git"
 }

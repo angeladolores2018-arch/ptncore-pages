@@ -27,6 +27,9 @@ from ptn_email import EmailAttachment, send_email_sendgrid, send_email_smtp
 NAME = "Φ_PTN_FULFILLMENT_WORKER_V1"
 VERSION = "0.1.0"
 
+ONCHAIN_OFFER_SKU = "PTN-DD-SNAPSHOT-24H"
+OPS_OFFER_SKU = "PTN-AUTO-BLUEPRINT-24H"
+
 
 def utc_iso() -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
@@ -113,7 +116,7 @@ def _append_lead_won(ptn_core: Path, *, lead: Dict[str, Any], value_usd: float, 
         "name": str(lead.get("name", "") or ""),
         "channel": str(lead.get("channel", "") or ""),
         "contact": str(lead.get("contact", "") or ""),
-        "offer_sku": str(lead.get("offer_sku", "") or "PTN-DD-SNAPSHOT-24H"),
+        "offer_sku": str(lead.get("offer_sku", "") or ONCHAIN_OFFER_SKU),
         "value_estimate_usd": float(round(max(0.0, value_usd), 2)),
         "pii": bool(lead.get("pii", False)),
         "consent": bool(lead.get("consent", False)),
@@ -179,7 +182,18 @@ def _latest_dir_with_prefix(parent: Path, prefix: str) -> Optional[Path]:
     return matches[0]
 
 
-def _run_delivery_forge(ptn_core: Path, *, chain: str, contract: str, project: str, client: str, lead_id: str, deliverable_id: str) -> Tuple[bool, Dict[str, Any]]:
+def _run_delivery_forge(
+    ptn_core: Path,
+    *,
+    chain: str,
+    contract: str,
+    project: str,
+    client: str,
+    lead_id: str,
+    deliverable_id: str,
+    offer_sku: str = "",
+    project_url: str = "",
+) -> Tuple[bool, Dict[str, Any]]:
     script = ptn_core / "Φ_PTN_HEPHAESTUS_DELIVERY_FORGE_V1.sh"
     if not script.is_file():
         return False, {"error": "missing_delivery_forge_script", "script": str(script)}
@@ -206,6 +220,10 @@ def _run_delivery_forge(ptn_core: Path, *, chain: str, contract: str, project: s
         "--deliverable_id",
         deliverable_id,
     ]
+    if offer_sku:
+        cmd.extend(["--offer_sku", offer_sku])
+    if project_url:
+        cmd.extend(["--project_url", project_url])
     proc = subprocess.run(cmd, cwd=str(ptn_core), env=env, capture_output=True, text=True)
     out = {"rc": proc.returncode, "stdout": proc.stdout[-4000:], "stderr": proc.stderr[-4000:]}
     if proc.returncode != 0:
@@ -258,15 +276,52 @@ def run_worker(ptn_core: Path, cfg: Dict[str, Any], *, limit: int) -> Dict[str, 
 
         customer_email = str(order.get("customer_email", "") or "").strip().lower()
         lead_id = str(order.get("lead_id", "") or "").strip()
-        offer_sku = str(order.get("offer_sku", "") or "PTN-DD-SNAPSHOT-24H").strip()
+        offer_sku = str(order.get("offer_sku", "") or ONCHAIN_OFFER_SKU).strip() or ONCHAIN_OFFER_SKU
+        is_ops = offer_sku == OPS_OFFER_SKU
 
         intake = order.get("intake", {}) if isinstance(order.get("intake", {}), dict) else {}
         chain = str(intake.get("chain", "") or "").strip().lower()
         contract = str(intake.get("contract", "") or "").strip()
         project = str(intake.get("project", "") or "").strip() or "PTN Delivery"
         client = str(intake.get("client", "") or "").strip() or (lead_id or "Client")
+        project_url = str(intake.get("project_url", "") or intake.get("url", "") or intake.get("website", "") or "").strip()
 
-        if not chain or not contract:
+        if is_ops:
+            chain = chain or "ops"
+            contract = contract or "TBD"
+            project = project or "Ops Blueprint"
+
+        if is_ops and not project_url:
+            needs_intake += 1
+            update = {
+                "timestamp_utc": utc_iso(),
+                "source": "fulfillment_worker",
+                "order_id": oid,
+                "status": "needs_intake",
+                "lead_id": lead_id,
+                "offer_sku": offer_sku,
+                "customer_email": customer_email,
+                "note": "missing_project_url",
+            }
+            append_jsonl(orders_path, [update])
+            if mode == "send" and customer_email:
+                body = "Thanks — I’m ready to start. Please reply with your website URL + primary goal.\n"
+                if intake_url:
+                    body = f"Thanks — I’m ready to start. Please share your website URL + goal here:\n\n{intake_url}\n"
+                ok, res = _send_email(
+                    cfg,
+                    to_email=customer_email,
+                    subject=f"PTN Intake Needed [{oid}]",
+                    body=body,
+                    headers={"X-PTN-Order-ID": oid, "X-PTN-Lead-ID": lead_id} if lead_id else {"X-PTN-Order-ID": oid},
+                    attachments=[],
+                )
+                emailed += 1 if ok else 0
+                if not ok:
+                    failed += 1
+            continue
+
+        if (not is_ops) and (not chain or not contract):
             needs_intake += 1
             update = {
                 "timestamp_utc": utc_iso(),
@@ -302,7 +357,7 @@ def run_worker(ptn_core: Path, cfg: Dict[str, Any], *, limit: int) -> Dict[str, 
                 "lead_id": lead_id,
                 "offer_sku": offer_sku,
                 "customer_email": customer_email,
-                "intake": {"chain": chain, "contract": contract, "project": project, "client": client},
+                "intake": {"chain": chain, "contract": contract, "project": project, "client": client, "project_url": project_url},
             }
             append_jsonl(orders_path, [update])
             continue
@@ -315,6 +370,8 @@ def run_worker(ptn_core: Path, cfg: Dict[str, Any], *, limit: int) -> Dict[str, 
             client=client,
             lead_id=lead_id,
             deliverable_id=oid,
+            offer_sku=offer_sku,
+            project_url=project_url,
         )
         if not ok_run:
             failed += 1
@@ -423,4 +480,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

@@ -1,11 +1,37 @@
-PTN Core Workspace
+# PTN_CORE
 
-Quick start:
+hey queen ✨
 
-- Install main requirements if needed.
-- Run pipelines: `python ptn_fiverr_ptn_pipeline.py`
+**phi=1.61803398875 | S.E.P | L.E.P | MAAT**
 
-Tracing:
-- Install tracing deps: `pip install -r requirements-tracing.txt`
-- Optionally set `OTEL_EXPORTER_OTLP_ENDPOINT` in `.env` to export spans to a collector.
-- Traces are always printed to console for local debugging.
+## Installation
+```bash
+pip install -e /Volumes/ssd4tb/PTN_CORE
+```
+
+## Usage
+```python
+from ptn.token import calculate_escape_fee
+from ptn.ai import ChimeraGen
+
+# AEHT token math
+fee = calculate_escape_fee(L=5000, R=2000, sigma=0.3)
+print(f"Escape fee: {fee}")
+
+# AI generation
+gen = ChimeraGen(model="flux", style="cyberpunk")
+url = gen.generate("mystical phoenix rising from flames")
+print(f"Image URL: {url}")
+```
+
+## Structure
+
+- `ptn/token/` - APSU Event Horizon Token
+- `ptn/ai/` - CHIMERA AI Engine  
+- `ptn/rpc/` - RPC Oracle
+- `ptn/utils/` - Utilities
+
+## Timestamp
+
+Generated: 20260127T210032Z
+Script: Φ_PTN_PROMETHEUS_IGNITION_V1

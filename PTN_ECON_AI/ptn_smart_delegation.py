@@ -45,6 +45,9 @@ IDENTITY = (
     "Always emits SUMMARY.txt + REPORT.json."
 )
 
+ONCHAIN_OFFER_SKU = "PTN-DD-SNAPSHOT-24H"
+OPS_OFFER_SKU = "PTN-AUTO-BLUEPRINT-24H"
+
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
@@ -145,6 +148,147 @@ def parse_tags(value: Any) -> List[str]:
     return out
 
 
+def xml_localname(tag: str) -> str:
+    t = str(tag or "")
+    if "}" in t:
+        return t.split("}", 1)[1]
+    return t
+
+
+def extract_feed_title_and_link(entry: ET.Element) -> Tuple[str, str]:
+    title = ""
+    link = ""
+    best_rel = ""
+    guid = ""
+
+    for child in list(entry):
+        ln = xml_localname(child.tag)
+        if ln == "title" and not title:
+            title = str(child.text or "").strip()
+            continue
+        if ln == "guid" and not guid:
+            guid = str(child.text or "").strip()
+            continue
+        if ln != "link":
+            continue
+        href = str(child.attrib.get("href", "") or "").strip()
+        if not href:
+            href = str(child.text or "").strip()
+        if not href:
+            continue
+        rel = str(child.attrib.get("rel", "") or "").strip().lower()
+        if not link:
+            link = href
+            best_rel = rel
+            continue
+        # Prefer Atom's rel=alternate (or empty rel) over other link types
+        if best_rel not in ("alternate", "") and rel in ("alternate", ""):
+            link = href
+            best_rel = rel
+
+    if not link and guid.startswith("http"):
+        link = guid
+
+    return title.strip(), link.strip()
+
+
+def keyword_match(text: str, *, keywords: List[str], exclude_keywords: List[str]) -> bool:
+    hay = (text or "").strip().lower()
+    if not hay:
+        return False
+    if exclude_keywords:
+        for k in exclude_keywords:
+            kk = str(k or "").strip().lower()
+            if kk and kk in hay:
+                return False
+    if not keywords:
+        return True
+    for k in keywords:
+        kk = str(k or "").strip().lower()
+        if kk and kk in hay:
+            return True
+    return False
+
+
+def infer_tags_from_text(text: str) -> List[str]:
+    t = (text or "").strip().lower()
+    if not t:
+        return []
+
+    tags: List[str] = []
+    # Broad service categories (helps generate useful approval queues without LLMs).
+    if any(k in t for k in ("n8n", "zapier", "make.com", "make ", "automation", "workflow", "integrat", "webhook")):
+        tags += ["automation", "ai"]
+    if any(k in t for k in ("ai ", " ai", "llm", "gpt", "genai", "agent", "chatbot")):
+        tags.append("ai")
+    if any(k in t for k in ("seo", "core web vitals", "lighthouse", "pagespeed", "technical seo")):
+        tags += ["seo", "web"]
+    if any(k in t for k in ("wordpress", "shopify", "woocommerce", "react", "next.js", "nextjs", "web dev", "web developer", "frontend", "backend", "full-stack", "fullstack")):
+        tags += ["web"]
+    if any(k in t for k in ("figma", "ui/ux", "ux", "ui", "designer", "design")):
+        tags += ["design"]
+    if any(k in t for k in ("marketing", "growth", "ads", "campaign")):
+        tags += ["marketing"]
+
+    if "[hiring]" in t or t.startswith("hiring") or " hiring " in t:
+        tags.append("hiring")
+    if "[for hire]" in t or "[forhire]" in t or " for hire " in t:
+        tags.append("for_hire")
+
+    gig_keys = [
+        "clippers",
+        "clipper",
+        "tiktok",
+        "reels",
+        "shorts",
+        "streamer",
+        "voice recording",
+        "thumbnail",
+        "$10 per account",
+        "per account",
+        "virtual assistant",
+        "data entry",
+    ]
+    if any(k in t for k in gig_keys):
+        tags.append("gig_labor")
+
+    onchain_keys = [
+        "web3",
+        "blockchain",
+        "crypto",
+        "defi",
+        "on-chain",
+        "onchain",
+        "tokenomics",
+        "erc20",
+        "erc-20",
+        "nft",
+        "solidity",
+        "smart contract",
+        "dex",
+        "airdrop",
+        "holders",
+        "holder",
+        "treasury",
+        "wallet",
+    ]
+    if any(k in t for k in onchain_keys):
+        tags += ["onchain", "protocol"]
+
+    if "tokenomics" in t or "tokenomics" in t.replace("-", ""):
+        tags.append("token")
+    elif "token" in t and any(k in t for k in ("erc20", "erc-20", "airdrop", "holders", "holder")):
+        tags.append("token")
+
+    if any(k in t for k in ("treasury", "vesting", "airdrop", "holders", "holder", "distribution")):
+        tags.append("treasury")
+
+    if "dao" in t:
+        tags.append("dao")
+
+    return list(dict.fromkeys([x for x in tags if x]))
+
+
 def http_get(url: str, *, headers: Optional[Dict[str, str]] = None, timeout_s: float = 10.0) -> bytes:
     req = urllib.request.Request(url, headers=headers or {}, method="GET")
     with urllib.request.urlopen(req, timeout=timeout_s) as resp:
@@ -228,6 +372,21 @@ def rewrite_lead_intake_with_retention(ptn_core: Path, *, rows: List[Dict[str, A
             continue
         kept.append(obj)
 
+    # Compact: dedupe by lead_id (keep last occurrence).
+    last_by_id: Dict[str, Dict[str, Any]] = {}
+    last_idx: Dict[str, int] = {}
+    for i, obj in enumerate(kept):
+        lid = str(obj.get("lead_id", "") or "").strip()
+        if not lid:
+            continue
+        last_by_id[lid] = obj
+        last_idx[lid] = i
+    compact = [last_by_id[lid] for lid, _i in sorted(last_idx.items(), key=lambda kv: kv[1])]
+
+    dup_removed = max(0, len(kept) - len(compact))
+    removed += dup_removed
+    kept = compact
+
     if removed <= 0:
         return 0
 
@@ -268,6 +427,7 @@ def build_lead_list(ptn_core: Path) -> Tuple[Path, List[Lead]]:
         notes = str(d.get("notes", "") or "").strip()
         consent = b(d.get("consent", False))
         pii = b(d.get("pii", False)) or is_email(contact)
+        src = str(d.get("source", "") or "").strip() or source
         return Lead(
             lead_id=lead_id,
             name=name,
@@ -279,7 +439,7 @@ def build_lead_list(ptn_core: Path) -> Tuple[Path, List[Lead]]:
             notes=notes,
             pii=pii,
             consent=consent,
-            source=source,
+            source=src,
         )
 
     if csv_path.is_file():
@@ -482,17 +642,39 @@ def score_lead(lead: Lead) -> Tuple[int, List[str]]:
 
     # Tags fit (lightweight)
     tags = {t.strip().lower() for t in (lead.tags or []) if t.strip()}
-    fit_tags = {"founder", "community", "onchain", "token", "protocol", "dao", "treasury"}
+    fit_tags = {"founder", "community", "onchain", "token", "protocol", "dao", "treasury", "automation", "ai", "seo", "web", "design", "marketing"}
     score += min(15, 5 * len(tags & fit_tags))
     if not (tags & fit_tags):
         reasons.append("weak_fit_tags")
+
+    # Intent signals (helps non-email leads become reviewable)
+    if "job_post" in tags:
+        score += 35
+        reasons.append("intent_job_post")
+    if "hiring" in tags:
+        score += 5
+        reasons.append("intent_hiring")
+    if "google_places" in tags:
+        score += 35
+        reasons.append("intent_directory_listing")
+
+    # Filter: "for hire" listings are usually vendors selling services, not buyers.
+    if "for_hire" in tags and "hiring" not in tags:
+        score -= 20
+        reasons.append("for_hire_listing")
+
+    if "gig_labor" in tags:
+        score -= 25
+        reasons.append("gig_labor")
 
     # Consent / PII risk
     if lead.consent:
         score += 15
     else:
         reasons.append("consent_false")
-        score -= 10
+        # For non-PII leads (e.g., website/marketplace URLs), consent is unknown but not a hard penalty.
+        if lead.pii:
+            score -= 10
     if lead.pii and not lead.consent:
         score -= 20
         reasons.append("pii_without_consent")
@@ -507,8 +689,42 @@ def render_template(template: str, *, lead: Lead, from_name: str, unsubscribe_li
         .replace("{offer_sku}", lead.offer_sku)
         .replace("{lead_id}", lead.lead_id)
         .replace("{from_name}", from_name)
+        .replace("{pitch_line}", pitch_line_for_lead(lead))
         .replace("{unsubscribe_line}", unsubscribe_line)
     )
+
+
+def pitch_line_for_lead(lead: Lead) -> str:
+    tags = {t.strip().lower() for t in (lead.tags or []) if t and str(t).strip()}
+    if "onchain" in tags or "token" in tags or "protocol" in tags:
+        return "I can deliver an evidence-first on-chain snapshot in 24h (holders/flows/concentration) with public links."
+    if "automation" in tags or "ai" in tags:
+        return "I can deliver a 24h automation blueprint + starter workflow (n8n/Zapier/Make) with a clear scope and next steps."
+    if "seo" in tags:
+        return "I can deliver a 24h technical SEO + performance snapshot (Core Web Vitals) with prioritized fixes."
+    if "web" in tags:
+        return "I can deliver a 24h scope + implementation plan for the web work (with a clear checklist and estimate)."
+    if "design" in tags:
+        return "I can deliver a 24h UI/UX snapshot with actionable recommendations (Figma-ready checklist)."
+    if "marketing" in tags:
+        return "I can deliver a 24h growth snapshot with actionable experiments and tracking setup suggestions."
+    return "I can deliver a 24h evidence pack + action plan tailored to your request."
+
+
+def resolve_offer_sku(raw_offer_sku: str, *, tags: Iterable[str]) -> str:
+    sku = str(raw_offer_sku or "").strip()
+    if sku and sku.lower() != "auto":
+        return sku
+
+    tag_set = {str(t).strip().lower() for t in tags if str(t).strip()}
+    onchain_tags = {"onchain", "token", "protocol", "dao", "treasury"}
+    ops_tags = {"automation", "ai", "seo", "web"}
+
+    if tag_set & onchain_tags:
+        return ONCHAIN_OFFER_SKU
+    if tag_set & ops_tags:
+        return OPS_OFFER_SKU
+    return ONCHAIN_OFFER_SKU
 
 
 def send_email_sendgrid(
@@ -602,15 +818,18 @@ def acquire_upwork_rss(feed_url: str, *, offer_sku: str) -> List[Dict[str, Any]]
         if not link:
             continue
         lead_id = f"lead_upwork_{sha256_hex(link)[:12]}"
+        inferred = infer_tags_from_text(f"{title}\n{link}")
+        final_tags = list(dict.fromkeys([t for t in (["upwork", "job_post"] + inferred) if t]))
+        eff_offer_sku = resolve_offer_sku(offer_sku, tags=final_tags)
         out.append(
             {
                 "lead_id": lead_id,
                 "name": title[:120],
                 "channel": "upwork",
                 "contact": link,
-                "offer_sku": offer_sku,
+                "offer_sku": eff_offer_sku,
                 "value_estimate_usd": 0,
-                "tags": ["upwork", "job_post"],
+                "tags": final_tags,
                 "notes": "source=upwork_rss (manual messaging only; no auto-send on Upwork)",
                 "consent": False,
                 "pii": False,
@@ -618,6 +837,72 @@ def acquire_upwork_rss(feed_url: str, *, offer_sku: str) -> List[Dict[str, Any]]
                 "source": "auto:upwork_rss",
             }
         )
+    return out
+
+
+def acquire_generic_rss(
+    feed_url: str,
+    *,
+    channel: str,
+    offer_sku: str,
+    tags: List[str],
+    max_items: int,
+    keywords: List[str],
+    exclude_keywords: List[str],
+) -> List[Dict[str, Any]]:
+    """
+    Generic RSS/Atom ingestion (manual-safe): collects public posts/listings.
+    Output is URL-based (no emails). Operator decides if/where to message.
+    """
+    out: List[Dict[str, Any]] = []
+    if not feed_url:
+        return out
+
+    raw = http_get(feed_url, headers={"User-Agent": "PTN/SmartDelegation"}, timeout_s=15.0)
+    root = ET.fromstring(raw)
+
+    # RSS (<item>) or Atom (<entry>) — support both by localname.
+    entries: List[ET.Element] = []
+    for el in root.iter():
+        ln = xml_localname(el.tag)
+        if ln in ("item", "entry"):
+            entries.append(el)
+
+    ch = (channel or "website").strip() or "website"
+    max_n = max(1, min(200, int(max_items or 20)))
+    base_tags = list(dict.fromkeys([t for t in (["rss"] + (tags or [])) if t]))
+
+    for entry in entries[:max_n]:
+        title, link = extract_feed_title_and_link(entry)
+        if not link:
+            continue
+        if (keywords or exclude_keywords) and not keyword_match(
+            f"{title}\n{link}",
+            keywords=keywords or [],
+            exclude_keywords=exclude_keywords or [],
+        ):
+            continue
+        lead_id = f"lead_rss_{sha256_hex(link)[:12]}"
+        inferred = infer_tags_from_text(f"{title}\n{link}")
+        final_tags = list(dict.fromkeys([t for t in (base_tags + inferred) if t]))
+        eff_offer_sku = resolve_offer_sku(offer_sku, tags=final_tags)
+        out.append(
+            {
+                "lead_id": lead_id,
+                "name": (title or link)[:120],
+                "channel": ch,
+                "contact": link,
+                "offer_sku": eff_offer_sku,
+                "value_estimate_usd": 0,
+                "tags": final_tags,
+                "notes": f"source=rss_feeds url={feed_url}",
+                "consent": False,
+                "pii": False,
+                "added_utc": utc_iso(),
+                "source": "auto:rss_feeds",
+            }
+        )
+
     return out
 
 
@@ -671,13 +956,108 @@ def acquire_google_places(
     return out
 
 
+def acquire_osm_nominatim(
+    *,
+    endpoint: str,
+    user_agent: str,
+    query: str,
+    max_results: int,
+    offer_sku: str,
+    tags: List[str],
+) -> List[Dict[str, Any]]:
+    """
+    OpenStreetMap Nominatim text search (no API key).
+
+    Notes:
+    - Returns mostly website/contact candidates (sometimes email/phone via OSM tags).
+    - This is lead discovery only. Any outreach must still be compliant and manual-safe.
+    - Respect Nominatim usage policy: keep volume low and throttle requests.
+    """
+    if not endpoint or not query:
+        return []
+    max_n = max(1, min(50, int(max_results or 10)))
+    params = {
+        "q": query,
+        "format": "jsonv2",
+        "addressdetails": "1",
+        "extratags": "1",
+        "namedetails": "1",
+        "limit": str(max_n),
+    }
+    qs = urllib.parse.urlencode(params)
+    url = f"{endpoint}?{qs}"
+    ua = (user_agent or "PTN/SmartDelegation").strip() or "PTN/SmartDelegation"
+    raw = http_get(url, headers={"User-Agent": ua}, timeout_s=25.0)
+    data = json.loads(raw.decode("utf-8", errors="ignore") or "[]")
+    if not isinstance(data, list):
+        return []
+
+    out: List[Dict[str, Any]] = []
+    base_tags = list(dict.fromkeys(["osm_nominatim"] + (tags or [])))
+
+    for r in data[:max_n]:
+        if not isinstance(r, dict):
+            continue
+        osm_type = str(r.get("osm_type", "") or "").strip().lower()
+        osm_id = str(r.get("osm_id", "") or "").strip()
+        if not osm_type or not osm_id:
+            continue
+
+        namedetails = r.get("namedetails", {}) if isinstance(r.get("namedetails", {}), dict) else {}
+        name = str(namedetails.get("name", "") or r.get("name", "") or "").strip()
+        display_name = str(r.get("display_name", "") or "").strip()
+        if not name:
+            name = (display_name.split(",")[0].strip() if display_name else "") or f"{osm_type}:{osm_id}"
+
+        extratags = r.get("extratags", {}) if isinstance(r.get("extratags", {}), dict) else {}
+        website = str(extratags.get("website", "") or extratags.get("contact:website", "") or "").strip()
+        email_addr = str(extratags.get("email", "") or extratags.get("contact:email", "") or "").strip().lower()
+
+        contact = website or (email_addr if is_email(email_addr) else "")
+        channel = "email" if (contact and is_email(contact)) else "website"
+        pii = bool(contact and is_email(contact))
+
+        if not contact:
+            # Manual-safe fallback link (no PII).
+            contact = f"https://www.openstreetmap.org/{osm_type}/{osm_id}"
+
+        lead_id = f"lead_osm_{sha256_hex(f'{osm_type}:{osm_id}')[:12]}"
+        inferred = infer_tags_from_text(f"{name}\n{display_name}\n{contact}\n{query}")
+        final_tags = list(dict.fromkeys([t for t in (base_tags + inferred) if t]))
+        eff_offer_sku = resolve_offer_sku(offer_sku, tags=final_tags)
+
+        out.append(
+            {
+                "lead_id": lead_id,
+                "name": name[:120],
+                "channel": channel,
+                "contact": contact,
+                "offer_sku": eff_offer_sku,
+                "value_estimate_usd": 0,
+                "tags": final_tags,
+                "notes": f"source=osm_nominatim query={query}",
+                "consent": False,
+                "pii": pii,
+                "added_utc": utc_iso(),
+                "source": "auto:osm_nominatim",
+            }
+        )
+
+    return out
+
+
 def ingest_leads(ptn_core: Path, config: Dict[str, Any], *, artifacts_dir: Path) -> Dict[str, Any]:
     leads_dir = ptn_core / "PTN_LEADS"
     safe_mkdir(leads_dir)
     intake_path = leads_dir / "leads_intake.jsonl"
 
     existing = load_lead_intake(ptn_core)
-    existing_ids = {str(r.get("lead_id", "") or "").strip() for r in existing}
+    existing_by_id: Dict[str, Dict[str, Any]] = {}
+    for r in existing:
+        lid = str(r.get("lead_id", "") or "").strip()
+        if lid:
+            existing_by_id[lid] = r
+    existing_ids = set(existing_by_id.keys())
 
     retention_days = int((config.get("compliance", {}) or {}).get("retention_days", 30) or 30)
     removed = 0
@@ -693,6 +1073,41 @@ def ingest_leads(ptn_core: Path, config: Dict[str, Any], *, artifacts_dir: Path)
 
     lead_sources = config.get("lead_sources", {}) or {}
 
+    def normalize_for_compare(row: Dict[str, Any]) -> Dict[str, Any]:
+        return {
+            "lead_id": str(row.get("lead_id", "") or "").strip(),
+            "name": str(row.get("name", "") or "").strip(),
+            "channel": str(row.get("channel", "") or "").strip(),
+            "contact": str(row.get("contact", "") or "").strip(),
+            "offer_sku": str(row.get("offer_sku", "") or "").strip(),
+            "value_estimate_usd": float(round(fnum(row.get("value_estimate_usd", row.get("value_usd", 0))), 4)),
+            "tags": parse_tags(row.get("tags", [])),
+            "notes": str(row.get("notes", "") or "").strip(),
+            "pii": bool(row.get("pii", False)) or is_email(str(row.get("contact", "") or "")),
+            "consent": b(row.get("consent", False)),
+            "source": str(row.get("source", "") or "").strip(),
+        }
+
+    def add_or_update(row: Dict[str, Any]) -> None:
+        lid = str(row.get("lead_id", "") or "").strip()
+        if not lid:
+            return
+
+        cur = existing_by_id.get(lid)
+        if cur is None:
+            existing_by_id[lid] = row
+            existing_ids.add(lid)
+            added_rows.append(row)
+            return
+
+        cur_src = str(cur.get("source", "") or "").strip()
+        new_src = str(row.get("source", "") or "").strip()
+        # For auto-ingested leads, allow a lightweight "upsert" (append-only) when fields change.
+        if cur_src.startswith("auto:") and new_src == cur_src:
+            if normalize_for_compare(cur) != normalize_for_compare(row):
+                existing_by_id[lid] = row
+                added_rows.append(row)
+
     # Upwork RSS
     for feed_url in lead_sources.get("upwork_rss", []) or []:
         try:
@@ -701,11 +1116,48 @@ def ingest_leads(ptn_core: Path, config: Dict[str, Any], *, artifacts_dir: Path)
             (artifacts_dir / "acquire_upwork_errors.txt").write_text(f"{feed_url}: {e}\n", encoding="utf-8")
             rows = []
         for r in rows:
-            lid = str(r.get("lead_id", "") or "").strip()
-            if not lid or lid in existing_ids:
-                continue
-            existing_ids.add(lid)
-            added_rows.append(r)
+            add_or_update(r)
+
+    # Generic RSS / Atom feeds (manual-safe)
+    rss_specs = lead_sources.get("rss_feeds", []) or []
+    rss_count = 0
+    for spec in rss_specs:
+        rss_count += 1
+        if isinstance(spec, str):
+            url = spec.strip()
+            channel = "website"
+            offer_sku = "PTN-DD-SNAPSHOT-24H"
+            tags = ["geo:global", "onchain", "protocol"]
+            max_items = 10
+            keywords: List[str] = []
+            exclude_keywords: List[str] = []
+        elif isinstance(spec, dict):
+            url = str(spec.get("url", "") or "").strip()
+            channel = str(spec.get("channel", "website") or "website").strip()
+            offer_sku = str(spec.get("offer_sku", "PTN-DD-SNAPSHOT-24H") or "PTN-DD-SNAPSHOT-24H").strip()
+            tags = parse_tags(spec.get("tags", []))
+            max_items = int(spec.get("max_items", 10) or 10)
+            keywords = parse_tags(spec.get("keywords", []))
+            exclude_keywords = parse_tags(spec.get("exclude_keywords", []))
+        else:
+            continue
+        if not url:
+            continue
+        try:
+            rows = acquire_generic_rss(
+                url,
+                channel=channel,
+                offer_sku=offer_sku,
+                tags=tags,
+                max_items=max_items,
+                keywords=keywords,
+                exclude_keywords=exclude_keywords,
+            )
+        except Exception as e:
+            (artifacts_dir / "acquire_rss_errors.txt").write_text(f"{url}: {e}\n", encoding="utf-8")
+            rows = []
+        for r in rows:
+            add_or_update(r)
 
     # Google Places
     gp = lead_sources.get("google_places", {}) or {}
@@ -792,12 +1244,103 @@ def ingest_leads(ptn_core: Path, config: Dict[str, Any], *, artifacts_dir: Path)
             except Exception as e:
                 (artifacts_dir / "acquire_google_places_errors.txt").write_text(f"{query}: {e}\n", encoding="utf-8")
                 rows = []
-            for r in rows:
-                lid = str(r.get("lead_id", "") or "").strip()
-                if not lid or lid in existing_ids:
+        for r in rows:
+            add_or_update(r)
+
+    # OpenStreetMap Nominatim (no API key)
+    osm = lead_sources.get("osm_nominatim", {}) or {}
+    osm_endpoint = str(osm.get("endpoint", "https://nominatim.openstreetmap.org/search") or "").strip()
+    osm_user_agent = str(osm.get("user_agent", "PTN/SmartDelegation") or "").strip() or "PTN/SmartDelegation"
+    osm_throttle_s = float(osm.get("throttle_s", 1.0) or 1.0)
+    osm_rotation_mode = ""
+    osm_packs_configured = 0
+    osm_packs_selected: List[str] = []
+    osm_selected_queries: List[Tuple[Dict[str, Any], str]] = []
+
+    osm_packs = osm.get("packs", []) or []
+    if isinstance(osm_packs, list) and osm_packs:
+        osm_packs_configured = len(osm_packs)
+        rotation = osm.get("pack_rotation", {}) or {}
+        osm_rotation_mode = str(rotation.get("mode", "daily") or "daily").strip().lower()
+        packs_per_run = int(rotation.get("packs_per_run", 1) or 1)
+
+        selected_packs: List[Any] = []
+        if osm_rotation_mode == "daily":
+            start = int(sha256_hex(utc_day())[:8], 16) % len(osm_packs)
+            n = max(1, min(len(osm_packs), packs_per_run))
+            selected_packs = [osm_packs[(start + i) % len(osm_packs)] for i in range(n)]
+        elif osm_rotation_mode == "fixed":
+            wanted = {
+                str(x).strip()
+                for x in (rotation.get("selected_packs", []) or [])
+                if str(x).strip()
+            }
+            selected_packs = [p for p in osm_packs if isinstance(p, dict) and str(p.get("name", "") or "").strip() in wanted] if wanted else []
+            if not selected_packs:
+                n = max(1, min(len(osm_packs), packs_per_run))
+                selected_packs = osm_packs[:n]
+        elif osm_rotation_mode == "all":
+            selected_packs = osm_packs
+        else:
+            n = max(1, min(len(osm_packs), packs_per_run))
+            selected_packs = osm_packs[:n]
+
+        for pack in selected_packs:
+            if not isinstance(pack, dict):
+                continue
+            pack_name = str(pack.get("name", "") or "").strip()
+            if pack_name:
+                osm_packs_selected.append(pack_name)
+            pack_max = int(pack.get("max_results", 10) or 10)
+            pack_offer_sku = str(pack.get("offer_sku", "auto") or "auto").strip()
+            pack_tags = parse_tags(pack.get("tags", []))
+            qs = pack.get("queries", []) or []
+            if not isinstance(qs, list):
+                continue
+            for q in qs:
+                if not isinstance(q, dict):
                     continue
-                existing_ids.add(lid)
-                added_rows.append(r)
+                q2 = dict(q)
+                q2.setdefault("max_results", pack_max)
+                q2.setdefault("offer_sku", pack_offer_sku)
+                tags = parse_tags(q2.get("tags", []))
+                if pack_name:
+                    tags.append(f"geo_pack:{pack_name}")
+                tags = list(dict.fromkeys([t for t in (tags + pack_tags) if t]))
+                q2["tags"] = tags
+                osm_selected_queries.append((q2, pack_name))
+    else:
+        queries = osm.get("queries", []) or []
+        if isinstance(queries, list):
+            for q in queries:
+                if isinstance(q, dict):
+                    osm_selected_queries.append((q, ""))
+
+    if osm_endpoint and osm_selected_queries:
+        for i, (q, _pack_name) in enumerate(osm_selected_queries, start=1):
+            query = str(q.get("query", "") or "").strip()
+            max_results = int(q.get("max_results", 10) or 10)
+            offer_sku = str(q.get("offer_sku", "auto") or "auto").strip()
+            tags = parse_tags(q.get("tags", []))
+            if not query:
+                continue
+            try:
+                rows = acquire_osm_nominatim(
+                    endpoint=osm_endpoint,
+                    user_agent=osm_user_agent,
+                    query=query,
+                    max_results=max_results,
+                    offer_sku=offer_sku,
+                    tags=tags,
+                )
+            except Exception as e:
+                (artifacts_dir / "acquire_osm_nominatim_errors.txt").write_text(f"{query}: {e}\n", encoding="utf-8")
+                rows = []
+            for r in rows:
+                add_or_update(r)
+            # Respect Nominatim policies; keep volume low and slow.
+            if i < len(osm_selected_queries):
+                time.sleep(max(0.2, min(5.0, osm_throttle_s)))
 
     # Import JSONL
     for import_path in lead_sources.get("import_jsonl", []) or []:
@@ -823,6 +1366,7 @@ def ingest_leads(ptn_core: Path, config: Dict[str, Any], *, artifacts_dir: Path)
             obj.setdefault("added_utc", utc_iso())
             obj.setdefault("source", "import_jsonl")
             existing_ids.add(lid)
+            existing_by_id[lid] = obj
             added_rows.append(obj)
 
     if added_rows:
@@ -834,10 +1378,15 @@ def ingest_leads(ptn_core: Path, config: Dict[str, Any], *, artifacts_dir: Path)
         "retention_removed": int(removed),
         "sources": {
             "upwork_rss": len(lead_sources.get("upwork_rss", []) or []),
+            "rss_feeds": int(rss_count),
             "google_places_queries": len(gp_selected_queries),
             "google_places_packs_configured": int(gp_packs_configured),
             "google_places_packs_selected": list(dict.fromkeys([p for p in gp_packs_selected if p])),
             "google_places_pack_rotation_mode": gp_rotation_mode,
+            "osm_nominatim_queries": len(osm_selected_queries),
+            "osm_nominatim_packs_configured": int(osm_packs_configured),
+            "osm_nominatim_packs_selected": list(dict.fromkeys([p for p in osm_packs_selected if p])),
+            "osm_nominatim_pack_rotation_mode": osm_rotation_mode,
             "import_jsonl": len(lead_sources.get("import_jsonl", []) or []),
         },
         "google_places_key_env": gp_key_env,
@@ -969,6 +1518,7 @@ def apply_loop(ptn_core: Path, cfg: Dict[str, Any], *, run_dir: Path) -> Tuple[b
     auto_min = int(scoring_cfg.get("auto_send_min_score", 80) or 80)
     appr_min = int(scoring_cfg.get("approval_min_score", 50) or 50)
     max_per_day = int(scoring_cfg.get("max_per_day", 20) or 20)
+    max_approval_per_day = int(scoring_cfg.get("max_approval_per_day", 40) or 40)
 
     mode = str(cfg.get("mode", "dry_run") or "dry_run").strip()
     locks_dir = ptn_core / ".ptn_runtime" / "PTN_LOCKS"
@@ -999,19 +1549,30 @@ def apply_loop(ptn_core: Path, cfg: Dict[str, Any], *, run_dir: Path) -> Tuple[b
     include_unsub = b(compliance.get("include_unsubscribe", True))
     unsub_mailto = str(compliance.get("unsubscribe_mailto", "") or "").strip()
     list_unsub_header = f"<mailto:{unsub_mailto}>" if (include_unsub and unsub_mailto and is_email(unsub_mailto)) else ""
-    unsub_line = ""
-    if include_unsub and unsub_mailto:
-        unsub_line = f"Unsubscribe: mailto:{unsub_mailto} (include lead_id in the message)."
 
     auto_sent = 0
 
     for lead in leads:
+        # Auto sources evolve: re-infer tags at runtime so scoring stays current even if intake rows are older.
+        if str(getattr(lead, "source", "") or "").strip().lower().startswith("auto:"):
+            inferred = infer_tags_from_text(f"{lead.name}\n{lead.contact}")
+            if inferred:
+                lead.tags = list(dict.fromkeys([*(lead.tags or []), *inferred]))
+
+        tags = {t.strip().lower() for t in (lead.tags or []) if t and str(t).strip()}
+        # Dual offer: route auto leads by tags (on-chain vs ops/automation), regardless of stored SKU.
+        if str(getattr(lead, "source", "") or "").strip().lower().startswith("auto:") or str(lead.offer_sku or "").strip().lower() == "auto":
+            lead.offer_sku = resolve_offer_sku("auto", tags=tags)
+
         score, score_reasons = score_lead(lead)
         h = history.get(lead.lead_id, {})
 
         if is_suppressed(suppressions, contact=lead.contact, lead_id=lead.lead_id):
             decision = "skip"
             decision_reasons = ["suppressed"]
+        elif "for_hire" in tags and "hiring" not in tags:
+            decision = "skip"
+            decision_reasons = ["for_hire_listing"]
         elif bool(h.get("won", False)) or str(h.get("last_status", "") or "").lower() in ("won", "paid"):
             decision = "skip"
             decision_reasons = ["already_won"]
@@ -1045,6 +1606,10 @@ def apply_loop(ptn_core: Path, cfg: Dict[str, Any], *, run_dir: Path) -> Tuple[b
             else:
                 decision = "skip"
 
+        unsub_line = ""
+        if include_unsub and unsub_mailto and (lead.channel or "").strip().lower() == "email":
+            unsub_line = f"Unsubscribe: mailto:{unsub_mailto} (include lead_id in the message)."
+
         subject = render_template(subj_tmpl, lead=lead, from_name=from_name, unsubscribe_line=unsub_line)
         body = render_template(body_tmpl, lead=lead, from_name=from_name, unsubscribe_line=unsub_line)
 
@@ -1066,8 +1631,11 @@ def apply_loop(ptn_core: Path, cfg: Dict[str, Any], *, run_dir: Path) -> Tuple[b
                     "timestamp_utc": utc_iso(),
                     "item_id": f"appr_{sha256_hex(lead.lead_id + utc_stamp())[:12]}",
                     "lead_id": lead.lead_id,
+                    "name": lead.name,
                     "score": score,
                     "channel": lead.channel,
+                    "contact": lead.contact,
+                    "offer_sku": lead.offer_sku,
                     "subject": subject,
                     "body": body,
                     "reasons": list(dict.fromkeys(decision_reasons + score_reasons)),
@@ -1183,6 +1751,25 @@ def apply_loop(ptn_core: Path, cfg: Dict[str, Any], *, run_dir: Path) -> Tuple[b
         )
 
     # Write artifacts
+    if max_approval_per_day > 0 and len(approval_items) > max_approval_per_day:
+        approval_items.sort(key=lambda x: (-int(x.get("score", 0) or 0), str(x.get("lead_id", "") or "")))
+        kept = approval_items[:max_approval_per_day]
+        kept_ids = {str(i.get("lead_id", "") or "") for i in kept if str(i.get("lead_id", "") or "").strip()}
+        trimmed = [i for i in approval_items if str(i.get("lead_id", "") or "").strip() and str(i.get("lead_id", "") or "") not in kept_ids]
+        approval_items = kept
+        if trimmed:
+            reasons.append("approval_cap_trimmed")
+            trimmed_ids = {str(i.get("lead_id", "") or "") for i in trimmed}
+            for c in candidates:
+                if c.get("decision") == "approval" and str(c.get("lead_id", "") or "") in trimmed_ids:
+                    c["decision"] = "skip"
+                    rs = c.get("reasons", [])
+                    if not isinstance(rs, list):
+                        rs = []
+                    rs = list(rs)
+                    rs.append("approval_cap_reached")
+                    c["reasons"] = list(dict.fromkeys([str(x) for x in rs if str(x)]))
+
     candidates_path = artifacts_dir / "candidates.jsonl"
     approval_path = artifacts_dir / "approval_queue.jsonl"
     sends_path = artifacts_dir / "send_log.jsonl"
@@ -1193,6 +1780,73 @@ def apply_loop(ptn_core: Path, cfg: Dict[str, Any], *, run_dir: Path) -> Tuple[b
     append_jsonl(candidates_path, candidates)
     append_jsonl(approval_path, approval_items)
     append_jsonl(sends_path, send_attempts)
+
+    # Convenience: markdown + open-links script for the operator
+    approval_md = artifacts_dir / "approval_queue.md"
+    open_links_sh = artifacts_dir / "open_approval_links.sh"
+    try:
+        if approval_items:
+            md_lines: List[str] = []
+            md_lines.append("# PTN Smart Delegation — Approval Queue")
+            md_lines.append("")
+            md_lines.append(f"Generated (UTC): `{utc_iso()}`")
+            md_lines.append("")
+            md_lines.append(f"Items: `{len(approval_items)}`")
+            md_lines.append("")
+
+            items_sorted = sorted(approval_items, key=lambda x: (-int(x.get("score", 0) or 0), str(x.get("lead_id", "") or "")))
+            max_md = min(50, len(items_sorted))
+            if len(items_sorted) > max_md:
+                md_lines.append(f"_Showing top {max_md}. Full queue is in JSONL artifacts._")
+                md_lines.append("")
+
+            for it in items_sorted[:max_md]:
+                lid = str(it.get("lead_id", "") or "")
+                nm = str(it.get("name", "") or "")
+                ch = str(it.get("channel", "") or "")
+                contact = str(it.get("contact", "") or "")
+                score = int(it.get("score", 0) or 0)
+                reasons_list = it.get("reasons", [])
+                reasons_s = ", ".join([str(r) for r in reasons_list if str(r).strip()]) if isinstance(reasons_list, list) else ""
+
+                md_lines.append(f"## `{lid}` — score `{score}`")
+                if nm:
+                    md_lines.append(f"- name: {nm}")
+                md_lines.append(f"- channel: `{ch}`")
+                if contact:
+                    md_lines.append(f"- contact: {contact}")
+                if reasons_s:
+                    md_lines.append(f"- reasons: {reasons_s}")
+                md_lines.append("")
+                md_lines.append("Subject:")
+                md_lines.append("```")
+                md_lines.append(str(it.get("subject", "") or "").strip())
+                md_lines.append("```")
+                md_lines.append("Body:")
+                md_lines.append("```")
+                md_lines.append(str(it.get("body", "") or "").strip())
+                md_lines.append("```")
+                md_lines.append("")
+
+            approval_md.write_text("\n".join(md_lines).rstrip() + "\n", encoding="utf-8")
+
+            # open script (macOS): opens non-email URLs
+            sh_lines = ["#!/usr/bin/env bash", "set -euo pipefail", ""]
+            for it in items_sorted[:max_md]:
+                ch = str(it.get("channel", "") or "").strip().lower()
+                contact = str(it.get("contact", "") or "").strip()
+                if not contact or not contact.startswith("http"):
+                    continue
+                if ch in ("email",):
+                    continue
+                sh_lines.append(f'open "{contact}"')
+            open_links_sh.write_text("\n".join(sh_lines).rstrip() + "\n", encoding="utf-8")
+            try:
+                os.chmod(open_links_sh, 0o755)
+            except Exception:
+                pass
+    except Exception:
+        pass
 
     # Persist approval queue to PTN_LEADS (operator can review anytime)
     day = utc_day()

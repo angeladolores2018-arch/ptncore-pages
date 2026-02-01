@@ -31,9 +31,14 @@ from ptn_email import EmailAttachment, send_email_sendgrid, send_email_smtp
 NAME = "Φ_PTN_REPLY_AGENT_V1"
 VERSION = "0.1.0"
 
+ONCHAIN_OFFER_SKU = "PTN-DD-SNAPSHOT-24H"
+OPS_OFFER_SKU = "PTN-AUTO-BLUEPRINT-24H"
+
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 LEAD_ID_RE = re.compile(r"(lead_[a-z0-9_]{6,})", re.IGNORECASE)
 ETH_ADDR_RE = re.compile(r"\b0x[a-fA-F0-9]{40}\b")
+URL_RE = re.compile(r"(https?://[^\s<>]+)", re.IGNORECASE)
+DOMAIN_RE = re.compile(r"\b([a-z0-9][a-z0-9-]{0,62}\.)+[a-z]{2,}\b", re.IGNORECASE)
 
 
 def utc_iso() -> str:
@@ -176,6 +181,107 @@ def _extract_chain(text: str) -> str:
         if chain in t:
             return "ethereum" if chain == "eth" else chain
     return ""
+
+
+def _extract_project_url(text: str) -> str:
+    t = (text or "").strip()
+    if not t:
+        return ""
+    m = URL_RE.search(t)
+    if m:
+        return m.group(1).strip().rstrip(").,;")[:300]
+    m = DOMAIN_RE.search(t)
+    if m:
+        dom = (m.group(0) or "").strip().rstrip(").,;")
+        if "@" in dom:
+            return ""
+        if not dom.lower().startswith(("http://", "https://")):
+            dom = "https://" + dom
+        return dom[:300]
+    return ""
+
+
+def _infer_offer_sku(text: str, lead: Optional[Dict[str, Any]]) -> str:
+    if isinstance(lead, dict):
+        sku = str(lead.get("offer_sku", "") or "").strip()
+        if sku:
+            return sku
+        tags = lead.get("tags", []) if isinstance(lead.get("tags", []), list) else []
+        tagset = {str(t or "").strip().lower() for t in tags if str(t or "").strip()}
+        if tagset.intersection({"automation", "seo", "web", "website", "chatbot", "gpt", "ops"}):
+            return OPS_OFFER_SKU
+        if tagset.intersection({"onchain", "token", "protocol", "treasury"}):
+            return ONCHAIN_OFFER_SKU
+
+    t = (text or "").lower()
+    onchain_hits = [
+        "etherscan",
+        "bscscan",
+        "arbiscan",
+        "basescan",
+        "solidity",
+        "tokenomics",
+        "onchain",
+        "on-chain",
+        "defi",
+        "liquidity",
+        "treasury",
+        "token",
+        "contract",
+        "dune",
+        "nansen",
+        "wallet",
+    ]
+    if ETH_ADDR_RE.search(t) or any(k in t for k in onchain_hits):
+        return ONCHAIN_OFFER_SKU
+
+    ops_hits = [
+        "seo",
+        "wordpress",
+        "shopify",
+        "zapier",
+        "n8n",
+        "make.com",
+        "automation",
+        "workflow",
+        "webhook",
+        "website",
+        "landing",
+        "crm",
+        "chatbot",
+        "gpt",
+    ]
+    if any(k in t for k in ops_hits):
+        return OPS_OFFER_SKU
+
+    return ONCHAIN_OFFER_SKU
+
+
+def _stripe_link_for_offer(cfg: Dict[str, Any], offer_sku: str) -> str:
+    links = (cfg.get("stripe", {}) or {}).get("payment_link_by_offer_sku", {}) or {}
+    if not isinstance(links, dict):
+        return ""
+    s = str(links.get(offer_sku, "") or "").strip()
+    if s:
+        return s
+    return str(links.get(ONCHAIN_OFFER_SKU, "") or "").strip()
+
+
+def _proposal_md_for_offer(offer_sku: str) -> str:
+    if offer_sku == OPS_OFFER_SKU:
+        return (
+            "# PTN Mercury — Proposal (Short)\n\n"
+            "- Deliverable: Ops/Automation + SEO Blueprint (24h)\n"
+            "- Output: Blueprint MD + JSON plan + prioritized backlog\n"
+            "- Inputs: website URL, primary goal, stack (WP/Shopify/React), target region\n"
+            "- Guardrails: no credentials, no access required\n"
+        )
+    return (
+        "# PTN Mercury — Proposal (Short)\n\n"
+        "- Deliverable: Evidence-first on-chain snapshot (24h)\n"
+        "- Output: JSON + readable MD summary + public evidence links\n"
+        "- Guardrails: no advice, no keys, no fund transfers\n"
+    )
 
 
 def _render_unsub_line(cfg: Dict[str, Any]) -> str:
@@ -376,12 +482,16 @@ def process_inbox(ptn_core: Path, cfg: Dict[str, Any], *, limit: int) -> Dict[st
         if not lead_id and is_email(from_email):
             lead_id = lead_by_email.get(from_email, "")
 
+        lead = lead_by_id.get(lead_id) if lead_id else None
+
         if (from_email and from_email in suppressed) or (lead_id and lead_id.lower() in suppressed):
             append_jsonl(actions_path, [{"timestamp_utc": utc_iso(), "message_id": msg_id, "action": "skip_suppressed", "lead_id": lead_id, "from": from_email}])
             skipped += 1
             continue
 
         intent = _intent(text)
+        offer_sku = _infer_offer_sku(text, lead)
+        project_url = _extract_project_url(text) if offer_sku == OPS_OFFER_SKU else ""
         unsub_line = _render_unsub_line(cfg)
 
         if intent == "unsubscribe":
@@ -397,14 +507,24 @@ def process_inbox(ptn_core: Path, cfg: Dict[str, Any], *, limit: int) -> Dict[st
         pricing_url = str((cfg.get("links", {}) or {}).get("pricing_url", "") or "").strip()
         sample_url = str((cfg.get("links", {}) or {}).get("sample_url", "") or "").strip()
         intake_url = str((cfg.get("links", {}) or {}).get("intake_form_url", "") or "").strip()
-        stripe_link = str(((cfg.get("stripe", {}) or {}).get("payment_link_by_offer_sku", {}) or {}).get("PTN-DD-SNAPSHOT-24H", "") or "").strip()
+        stripe_link = _stripe_link_for_offer(cfg, offer_sku)
 
         chain = _extract_chain(text)
         contract = ETH_ADDR_RE.search(text)
         contract_addr = contract.group(0) if contract else ""
 
         base_reply = ""
-        if intent == "pricing":
+        if intent == "pricing" and offer_sku == OPS_OFFER_SKU:
+            base_reply = (
+                "Thanks — happy to share pricing.\n\n"
+                + (f"Pricing: {pricing_url}\n" if pricing_url else "")
+                + (f"Pay link: {stripe_link}\n" if stripe_link else "")
+                + (f"Sample: {sample_url}\n" if sample_url else "")
+                + "\nIf you share your website URL + primary goal, I’ll confirm scope and start.\n"
+            )
+            if project_url:
+                base_reply += f"\nNoted URL: {project_url}\n"
+        elif intent == "pricing":
             base_reply = (
                 "Thanks — happy to share pricing.\n\n"
                 + (f"Pricing: {pricing_url}\n" if pricing_url else "")
@@ -414,20 +534,46 @@ def process_inbox(ptn_core: Path, cfg: Dict[str, Any], *, limit: int) -> Dict[st
             )
         elif intent == "meeting":
             base_reply = "Great — here’s my calendar link:\n\n" + (f"{calendar_url}\n" if calendar_url else "") + "\n"
+        elif intent == "intake_contract" and offer_sku == OPS_OFFER_SKU:
+            base_reply = "Thanks — quick check: is this on-chain due diligence (contract) or an ops/automation blueprint (website)?\n"
+            base_reply += "\nIf ops: share your website URL + goal.\nIf on-chain: share the chain name.\n"
+            if intake_url:
+                base_reply += f"\nIntake form: {intake_url}\n"
+            if calendar_url:
+                base_reply += f"\nCalendar: {calendar_url}\n"
+            if stripe_link:
+                base_reply += f"\nPay link: {stripe_link}\n"
         elif intent == "intake_contract":
             base_reply = "Perfect — I have the contract. If you can confirm the chain + any known wallets (treasury/team), I’ll start.\n"
             if intake_url:
                 base_reply += f"\nIntake form: {intake_url}\n"
             if stripe_link:
                 base_reply += f"\nPay link: {stripe_link}\n"
+        elif intent == "interested" and offer_sku == OPS_OFFER_SKU:
+            base_reply = "Nice — quick next step: share your website URL + primary goal (and stack if relevant), or book a 15‑min scope call.\n"
+            if project_url:
+                base_reply += f"\nNoted URL: {project_url}\n"
+            if intake_url:
+                base_reply += f"\nIntake form: {intake_url}\n"
+            if calendar_url:
+                base_reply += f"\nCalendar: {calendar_url}\n"
         elif intent == "interested":
             base_reply = "Nice — quick next step: share chain + contract (and optionally 2–5 known wallets) or book a 15‑min scope call.\n"
             if intake_url:
                 base_reply += f"\nIntake form: {intake_url}\n"
             if calendar_url:
                 base_reply += f"\nCalendar: {calendar_url}\n"
+        elif offer_sku == OPS_OFFER_SKU:
+            base_reply = "Thanks for the reply — what’s your website URL + primary goal? If you want, tell me your stack (WP/Shopify/React) and target region.\n"
+            if project_url:
+                base_reply += f"\nNoted URL: {project_url}\n"
+            if intake_url:
+                base_reply += f"\nIntake form: {intake_url}\n"
+            if calendar_url:
+                base_reply += f"\nCalendar: {calendar_url}\n"
         else:
-            base_reply = "Thanks for the reply — what chain + contract should I use, and is this for a one‑off 24h snapshot or weekly pulse?\n"
+            base_reply = "Thanks for the reply — is this for on-chain due diligence or an ops/automation blueprint?\n"
+            base_reply += "\n- On-chain: share chain + contract\n- Ops: share website URL + goal\n"
             if intake_url:
                 base_reply += f"\nIntake form: {intake_url}\n"
             if calendar_url:
@@ -444,7 +590,9 @@ def process_inbox(ptn_core: Path, cfg: Dict[str, Any], *, limit: int) -> Dict[st
                 f"INBOUND_FROM: {from_email}\n"
                 f"INBOUND_TEXT: {text}\n\n"
                 f"DETECTED_INTENT: {intent}\n"
+                f"OFFER_SKU: {offer_sku}\n"
                 f"CHAIN: {chain}\nCONTRACT: {contract_addr}\n\n"
+                f"PROJECT_URL: {project_url}\n\n"
                 "OUTPUT_JSON_SCHEMA:\n"
                 '{"subject":"...", "body":"..."}\n\n'
                 "Constraints: plain text body, concise, include calendar/pricing/pay links if present in the draft below.\n\n"
@@ -464,12 +612,7 @@ def process_inbox(ptn_core: Path, cfg: Dict[str, Any], *, limit: int) -> Dict[st
         attachments: List[EmailAttachment] = []
         # Attach a small proposal snippet for pricing intent (optional).
         if intent == "pricing":
-            proposal_md = (
-                "# PTN Mercury — Proposal (Short)\n\n"
-                "- Deliverable: Evidence-first on-chain snapshot (24h)\n"
-                "- Output: JSON + readable MD summary + public evidence links\n"
-                "- Guardrails: no advice, no keys, no fund transfers\n"
-            )
+            proposal_md = _proposal_md_for_offer(offer_sku)
             attachments.append(EmailAttachment(filename="Proposal.md", content_bytes=proposal_md.encode("utf-8")))
 
         drafted += 1
@@ -575,4 +718,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

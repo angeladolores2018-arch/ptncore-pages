@@ -180,8 +180,12 @@ def choose_template_id(offer_sku: str) -> str:
     if sku == "PTN-DD-SNAPSHOT-24H":
         return "dm_01"
     if sku == "PTN-PULSE-WEEKLY":
-        return "dm_02"
-    return "dm_01"
+        return "dm_03"
+    if sku == "PTN-WHALE-ALERTS":
+        return "dm_04"
+    if sku == "PTN-AUTO-BLUEPRINT-24H":
+        return "ops_dm_01"
+    return "dm_02"
 
 
 def generate_outbound_queue(*, leads_dir: Path, day: str, now_utc: str, count: int) -> Path:
@@ -718,4 +722,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

@@ -39,3 +39,6 @@ PTN_RUNS/
 .ptn_runtime/
 .DS_Store
 # PTN_AUTO_IGNORE_END
+# PTN Weaver ignores
+**/.DS_Store
+**/*.bak_*

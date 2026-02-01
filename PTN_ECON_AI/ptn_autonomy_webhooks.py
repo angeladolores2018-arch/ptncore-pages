@@ -7,6 +7,7 @@ HTTP endpoints:
 - POST /webhooks/email/inbound          (SendGrid Inbound Parse or generic JSON)
 - POST /webhooks/email/sendgrid_events  (SendGrid Event Webhook: bounces/unsubscribes)
 - POST /webhooks/stripe                 (Stripe webhook; handled in next layer)
+- POST /api/leads/import                (PTN lead intake API; appends to leads_intake.jsonl)
 
 This module stores inbound data as JSONL to keep an audit trail.
 """
@@ -39,6 +40,7 @@ NAME = "Φ_PTN_AUTONOMY_WEBHOOKS_V1"
 VERSION = "0.1.0"
 
 LEAD_ID_RE = re.compile(r"(lead_[a-z0-9_]{6,})", re.IGNORECASE)
+LEAD_ID_FULL_RE = re.compile(r"^lead_[a-z0-9_]{6,}$", re.IGNORECASE)
 EMAIL_ADDR_RE = re.compile(r"([A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})", re.IGNORECASE)
 
 
@@ -138,6 +140,22 @@ def _truncate(text: str, limit: int = 50000) -> str:
     s = text or ""
     return s if len(s) <= limit else s[:limit] + "\n...[truncated]\n"
 
+def _b(x: Any) -> bool:
+    return str(x or "").strip().lower() in ("1", "true", "yes", "y", "ok")
+
+
+def _parse_tags(value: Any) -> List[str]:
+    if value is None:
+        return []
+    if isinstance(value, list):
+        return [str(x).strip() for x in value if str(x).strip()]
+    out: List[str] = []
+    for p in str(value).split(","):
+        t = p.strip()
+        if t:
+            out.append(t)
+    return out
+
 
 def _auth_ok(headers: Dict[str, str], bearer_token: str) -> bool:
     if not bearer_token:
@@ -165,10 +183,12 @@ class WebhookState:
         self.email_events = ptn_core / str(paths.get("email_events_jsonl", "PTN_LEADS/email_events.jsonl"))
         self.orders_jsonl = ptn_core / str(paths.get("orders_jsonl", "PTN_ORDERS/orders.jsonl"))
         self.stripe_events = ptn_core / str(paths.get("stripe_events_jsonl", "PTN_ORDERS/stripe_events.jsonl"))
+        self.leads_intake = ptn_core / "PTN_LEADS" / "leads_intake.jsonl"
 
         safe_mkdir(self.inbound_messages.parent)
         safe_mkdir(self.email_events.parent)
         safe_mkdir(self.orders_jsonl.parent)
+        safe_mkdir(self.leads_intake.parent)
 
         auth = cfg.get("auth", {}) or {}
         env = str(auth.get("bearer_token_env", "") or "").strip()
@@ -221,6 +241,9 @@ class Handler(BaseHTTPRequestHandler):
         if not self._check_auth_or_401():
             return
 
+        if self.path == "/api/leads/import":
+            self._handle_leads_import()
+            return
         if self.path == "/webhooks/email/inbound":
             self._handle_email_inbound()
             return
@@ -231,6 +254,103 @@ class Handler(BaseHTTPRequestHandler):
             self._handle_stripe_webhook()
             return
         self._json(HTTPStatus.NOT_FOUND, {"error": "not_found"})
+
+    def _handle_leads_import(self) -> None:
+        raw = _read_body(self)
+        ct = str(self.headers.get("Content-Type", "") or "").lower()
+        if "application/json" not in ct:
+            self._json(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, {"error": "unsupported_content_type", "expected": "application/json"})
+            return
+
+        data = _parse_json(raw)
+        if data is None:
+            self._json(HTTPStatus.BAD_REQUEST, {"error": "invalid_json"})
+            return
+
+        leads: List[Any] = []
+        if isinstance(data, list):
+            leads = data
+        elif isinstance(data, dict) and isinstance(data.get("leads"), list):
+            leads = data.get("leads")  # type: ignore[assignment]
+        elif isinstance(data, dict):
+            leads = [data]
+        else:
+            self._json(HTTPStatus.BAD_REQUEST, {"error": "invalid_payload", "expected": "object|list|{leads:[...]}"})
+            return
+
+        if len(leads) > 200:
+            self._json(HTTPStatus.BAD_REQUEST, {"error": "too_many_leads", "max": 200, "received": len(leads)})
+            return
+
+        appended: List[Dict[str, Any]] = []
+        skipped_duplicates = 0
+        errors: List[Dict[str, Any]] = []
+
+        with self.state.lock:
+            existing_ids: set[str] = set()
+            try:
+                if self.state.leads_intake.is_file():
+                    for line in self.state.leads_intake.read_text(encoding="utf-8").splitlines():
+                        s = line.strip()
+                        if not s:
+                            continue
+                        try:
+                            obj = json.loads(s)
+                        except Exception:
+                            continue
+                        if isinstance(obj, dict):
+                            lid = str(obj.get("lead_id", "") or "").strip()
+                            if lid:
+                                existing_ids.add(lid)
+            except Exception:
+                existing_ids = set()
+
+            new_ids: set[str] = set()
+            for idx, item in enumerate(leads):
+                if not isinstance(item, dict):
+                    errors.append({"index": idx, "error": "lead_not_object"})
+                    continue
+                lead_id = str(item.get("lead_id", "") or "").strip()
+                if not lead_id or not LEAD_ID_FULL_RE.match(lead_id):
+                    errors.append({"index": idx, "error": "invalid_lead_id", "lead_id": lead_id, "hint": "Use lead_<6+ chars>, e.g. lead_demo_abcdef"})
+                    continue
+                if lead_id in existing_ids or lead_id in new_ids:
+                    skipped_duplicates += 1
+                    continue
+                new_ids.add(lead_id)
+
+                record: Dict[str, Any] = {
+                    "lead_id": lead_id,
+                    "name": str(item.get("name", "") or "").strip()[:200],
+                    "channel": str(item.get("channel", "") or "unknown").strip()[:40] or "unknown",
+                    "contact": str(item.get("contact", "") or "").strip()[:500],
+                    "offer_sku": str(item.get("offer_sku", "") or "PTN-DD-SNAPSHOT-24H").strip()[:80] or "PTN-DD-SNAPSHOT-24H",
+                    "value_estimate_usd": item.get("value_estimate_usd", item.get("value_usd", 0)) or 0,
+                    "tags": _parse_tags(item.get("tags", [])),
+                    "notes": str(item.get("notes", "") or "").strip()[:2000],
+                    "pii": _b(item.get("pii", False)),
+                    "consent": _b(item.get("consent", False)),
+                    "added_utc": str(item.get("added_utc", "") or "").strip() or utc_iso(),
+                    "source": str(item.get("source", "") or "api_import").strip()[:120] or "api_import",
+                }
+                if not record["name"]:
+                    record["name"] = lead_id
+                appended.append(record)
+
+            if appended:
+                append_jsonl(self.state.leads_intake, appended)
+
+        self._json(
+            HTTPStatus.OK,
+            {
+                "ok": True,
+                "received": len(leads),
+                "appended": len(appended),
+                "skipped_duplicates": skipped_duplicates,
+                "errors": errors,
+                "path": str(self.state.leads_intake),
+            },
+        )
 
     def _handle_email_inbound(self) -> None:
         raw = _read_body(self)
@@ -400,11 +520,16 @@ def _order_update_from_stripe_event(evt: Dict[str, Any]) -> Optional[Dict[str, A
     chain = str(metadata.get("chain", "") or "").strip()
     contract = str(metadata.get("contract", "") or "").strip()
     project = str(metadata.get("project", "") or "").strip()
+    project_url = str(metadata.get("project_url", "") or metadata.get("url", "") or metadata.get("website", "") or "").strip()
     client_name = str(metadata.get("client", "") or metadata.get("client_name", "") or "").strip()
 
     customer_email = ""
     cd = obj.get("customer_details", {}) if isinstance(obj.get("customer_details", {}), dict) else {}
     customer_email = str(cd.get("email", "") or obj.get("customer_email", "") or "").strip().lower()
+
+    intake: Dict[str, Any] = {"chain": chain, "contract": contract, "project": project, "client": client_name}
+    if project_url:
+        intake["project_url"] = project_url
 
     return {
         "timestamp_utc": utc_iso(),
@@ -419,7 +544,7 @@ def _order_update_from_stripe_event(evt: Dict[str, Any]) -> Optional[Dict[str, A
         "customer_email": customer_email,
         "lead_id": lead_id,
         "offer_sku": offer_sku,
-        "intake": {"chain": chain, "contract": contract, "project": project, "client": client_name},
+        "intake": intake,
         "raw_checkout_session_id": order_id,
     }
 
