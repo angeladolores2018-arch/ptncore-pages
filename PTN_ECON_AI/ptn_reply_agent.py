@@ -151,11 +151,7 @@ def _unsub_requested(text: str) -> bool:
         "remove me",
         "do not contact",
         "spam",
-        "kaldır",
         "iptal",
-        "çık",
-        "çıkmak istiyorum",
-        "iletişim istemiyorum",
     ]
     return any(k in t for k in keywords)
 
@@ -164,9 +160,7 @@ def _intent(text: str) -> str:
     t = (text or "").lower()
     if _unsub_requested(t):
         return "unsubscribe"
-    if any(k in t for k in ["price", "pricing", "cost", "rate", "fee", "fiyat", "ücret", "ne kadar"]):
         return "pricing"
-    if any(k in t for k in ["call", "meeting", "calendar", "zoom", "meet", "toplantı", "görüş"]):
         return "meeting"
     if ETH_ADDR_RE.search(t):
         return "intake_contract"

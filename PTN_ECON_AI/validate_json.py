@@ -146,7 +146,6 @@ def validate_one(schema: Dict[str, Any], instance: Any, origin: str, max_errors:
     errors: List[str] = []
     validate(instance, schema, "", errors)
     if max_errors > 0 and len(errors) > max_errors:
-        errors = errors[: max_errors] + [f"(truncated; {len(errors)} total errors)"]
     if errors:
         errors = [f"{origin} {e}" for e in errors]
     return (len(errors) == 0), errors

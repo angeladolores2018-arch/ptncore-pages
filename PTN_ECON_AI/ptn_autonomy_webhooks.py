@@ -138,7 +138,6 @@ def _parse_form(body: bytes, content_type: str) -> Dict[str, str]:
 
 def _truncate(text: str, limit: int = 50000) -> str:
     s = text or ""
-    return s if len(s) <= limit else s[:limit] + "\n...[truncated]\n"
 
 def _b(x: Any) -> bool:
     return str(x or "").strip().lower() in ("1", "true", "yes", "y", "ok")
