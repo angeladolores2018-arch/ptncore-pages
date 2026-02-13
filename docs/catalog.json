@@ -1,36 +1,8 @@
 {
-  "generated_at": "2026-02-12T18:31:13Z",
-  "items": [
-    {
-      "buy": {
-        "type": "placeholder",
-        "url": ""
-      },
-      "github": {
-        "origin": "DISABLED://https://github.com/angeladolores2018-arch/copilot-worktree-2026-01-11T18-32-19.git",
-        "url": "https://github.com/angeladolores2018-arch/copilot-worktree-2026-01-11T18-32-19"
-      },
-      "id": "ptn-core",
-      "local_path": "/Volumes/ssd4tb/PTN_CORE",
-      "name": "PTN_CORE",
-      "pricing": {
-        "amount_minor": null,
-        "currency": "EUR",
-        "type": "placeholder"
-      },
-      "support": {
-        "type": "github_issues",
-        "url": "https://github.com/angeladolores2018-arch/copilot-worktree-2026-01-11T18-32-19/issues"
-      },
-      "tagline": "**phi=1.61803398875 | S.E.P | L.E.P | MAAT**"
-    }
-  ],
-  "lep": "Love Energy Protocol: L.E.P / S.E.P | MA'AT balance",
+  "generated_utc": "2026-02-13T09:13:02Z",
   "phi": "1.61803398875",
-  "schema_version": "1.0",
-  "sponsor_handle": "angeladolores2018-arch",
-  "store_repo": {
-    "path": "/Volumes/ssd4tb/PTN_CORE",
-    "remote_origin": "DISABLED://https://github.com/angeladolores2018-arch/copilot-worktree-2026-01-11T18-32-19.git"
-  }
+  "protocol": "L.E.P / S.E.P | MA'AT",
+  "items": [
+    { "id": "ptn-core", "name": "PTN_CORE", "tagline": "phi=1.61803398875 | L.E.P | S.E.P | MA'AT", "buy": { "type": "placeholder", "url": "" } }
+  ]
 }
