@@ -1,0 +1,23 @@
+[
+  {
+    "name": "PhiANDO AI Starter Pack",
+    "price_eur": 29.0,
+    "product_id": "prod_TyLGBgRXA6zrmy",
+    "price_id": "price_1T0OaLGbvOyafZawiX27eBtM",
+    "payment_link": "https://buy.stripe.com/test_cNicN5bguc2l4yq7bp6Vq0h"
+  },
+  {
+    "name": "ANGELADOLORES AI Portrait",
+    "price_eur": 15.0,
+    "product_id": "prod_TyLGz3iPfGaTxH",
+    "price_id": "price_1T0OaNGbvOyafZawSeOZHcjf",
+    "payment_link": "https://buy.stripe.com/test_00w00jbgud6p7KC1R56Vq0i"
+  },
+  {
+    "name": "PTN Oracle Monthly",
+    "price_eur": 9.0,
+    "product_id": "prod_TyLGSwH0DPKiI3",
+    "price_id": "price_1T0OaOGbvOyafZawExrCC7E3",
+    "payment_link": "https://buy.stripe.com/test_4gM8wP1FU7M52qieDR6Vq0j"
+  }
+]
